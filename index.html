@@ -1,0 +1,3610 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DQ Metais — Sistema de Gestão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+/* ============================================================
+   VARIÁVEIS E RESET
+============================================================ */
+:root {
+  --bg-primary: #0a0a0a;
+  --bg-secondary: #111111;
+  --bg-card: #161616;
+  --bg-card-hover: #1c1c1c;
+  --bg-modal: #141414;
+  --bg-input: #1a1a1a;
+
+  --gold: #c9a84c;
+  --gold-light: #e4c97e;
+  --gold-dark: #9a7a2e;
+  --gold-glow: rgba(201,168,76,0.15);
+
+  --silver: #a8a8a8;
+  --silver-light: #d4d4d4;
+  --silver-dark: #6b6b6b;
+
+  --green: #2ecc71;
+  --green-dark: #1a7a42;
+  --green-bg: rgba(46,204,113,0.1);
+
+  --red: #e74c3c;
+  --red-dark: #8b1a0f;
+  --red-bg: rgba(231,76,60,0.1);
+
+  --amber: #f39c12;
+  --amber-bg: rgba(243,156,18,0.1);
+
+  --blue: #3498db;
+  --blue-bg: rgba(52,152,219,0.1);
+
+  --text-primary: #f0f0f0;
+  --text-secondary: #a0a0a0;
+  --text-muted: #606060;
+
+  --border: rgba(255,255,255,0.06);
+  --border-gold: rgba(201,168,76,0.3);
+
+  --shadow-card: 0 4px 24px rgba(0,0,0,0.4);
+  --shadow-modal: 0 20px 60px rgba(0,0,0,0.7);
+  --shadow-gold: 0 0 20px rgba(201,168,76,0.2);
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-lg: 16px;
+
+  --sidebar-width: 260px;
+  --transition: all 0.2s ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 14px; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+h1,h2,h3,h4,h5 { font-family: 'Syne', sans-serif; }
+
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; font-family: inherit; }
+input, select, textarea { font-family: inherit; }
+
+/* ============================================================
+   SCROLLBAR
+============================================================ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-secondary); }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--gold-dark); }
+
+/* ============================================================
+   TELA DE LOGIN
+============================================================ */
+#login-screen {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg-primary);
+  z-index: 1000;
+}
+
+.login-bg {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(201,168,76,0.08) 0%, transparent 70%),
+              radial-gradient(ellipse 40% 40% at 80% 80%, rgba(201,168,76,0.04) 0%, transparent 60%);
+}
+
+.login-box {
+  position: relative;
+  width: 420px;
+  max-width: 95vw;
+  background: var(--bg-card);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-lg);
+  padding: 48px 40px;
+  box-shadow: var(--shadow-modal), var(--shadow-gold);
+  animation: fadeInUp 0.5s ease;
+}
+
+@keyframes fadeInUp {
+  from { opacity:0; transform: translateY(20px); }
+  to { opacity:1; transform: translateY(0); }
+}
+
+.login-logo {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.login-logo .logo-icon {
+  width: 56px; height: 56px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+  margin: 0 auto 16px;
+  box-shadow: var(--shadow-gold);
+}
+
+.login-logo h1 {
+  font-size: 24px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  letter-spacing: 1px;
+}
+
+.login-logo p {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-top: 4px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.login-form .form-group { margin-bottom: 20px; }
+
+.login-form label {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.login-form input {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 12px 16px;
+  font-size: 14px;
+  transition: var(--transition);
+  outline: none;
+}
+
+.login-form input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-glow);
+}
+
+.btn-login {
+  width: 100%;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  border: none;
+  border-radius: var(--radius-sm);
+  color: #0a0a0a;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: 'Syne', sans-serif;
+  padding: 14px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: var(--transition);
+  margin-top: 8px;
+}
+
+.btn-login:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(201,168,76,0.3);
+}
+
+.login-forgot {
+  text-align: center;
+  margin-top: 16px;
+  color: var(--gold);
+  font-size: 13px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.login-forgot:hover { color: var(--gold-light); }
+
+/* ============================================================
+   APP LAYOUT
+============================================================ */
+#app { display: none; min-height: 100vh; }
+
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ============================================================
+   SIDEBAR
+============================================================ */
+.sidebar {
+  width: var(--sidebar-width);
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 100;
+  transition: transform 0.3s ease;
+}
+
+.sidebar-header {
+  padding: 24px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+}
+
+.sidebar-logo {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.sidebar-brand h2 {
+  font-size: 16px; font-weight: 800;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  letter-spacing: 0.5px;
+}
+
+.sidebar-brand p {
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 0;
+}
+
+.nav-section {
+  padding: 16px 20px 8px;
+}
+
+.nav-section-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 20px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+  border-radius: 0;
+  position: relative;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.nav-item:hover {
+  color: var(--text-primary);
+  background: rgba(255,255,255,0.04);
+}
+
+.nav-item.active {
+  color: var(--gold);
+  background: var(--gold-glow);
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--gold);
+  border-radius: 0 2px 2px 0;
+}
+
+.nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+.nav-badge {
+  margin-left: auto;
+  background: var(--red);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 20px;
+  min-width: 20px;
+  text-align: center;
+}
+
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-user {
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+}
+
+.sidebar-user:hover { background: rgba(255,255,255,0.04); }
+
+.user-avatar {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #0a0a0a;
+  flex-shrink: 0;
+}
+
+.user-info .user-name { font-size: 13px; font-weight: 600; }
+.user-info .user-role { font-size: 11px; color: var(--text-muted); }
+
+.btn-logout {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  padding: 4px;
+  transition: var(--transition);
+}
+.btn-logout:hover { color: var(--red); }
+
+/* ============================================================
+   MAIN CONTENT
+============================================================ */
+.main-content {
+  margin-left: var(--sidebar-width);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.topbar {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+
+.menu-toggle {
+  display: none;
+  background: none; border: none;
+  color: var(--text-secondary);
+  font-size: 20px; padding: 4px;
+  cursor: pointer;
+}
+
+.page-title {
+  font-size: 16px; font-weight: 700;
+  font-family: 'Syne', sans-serif;
+}
+
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+
+.topbar-date {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.btn-notif {
+  background: none; border: none;
+  color: var(--text-secondary); font-size: 18px;
+  padding: 6px; border-radius: var(--radius-sm);
+  transition: var(--transition); position: relative;
+}
+.btn-notif:hover { color: var(--gold); background: var(--gold-glow); }
+
+.notif-dot {
+  position: absolute; top: 4px; right: 4px;
+  width: 8px; height: 8px;
+  background: var(--red); border-radius: 50%;
+  border: 2px solid var(--bg-secondary);
+}
+
+.page-body {
+  flex: 1;
+  padding: 28px;
+  overflow-y: auto;
+}
+
+/* ============================================================
+   PÁGINAS (views)
+============================================================ */
+.page { display: none; }
+.page.active { display: block; animation: fadeIn 0.3s ease; }
+
+@keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: none; } }
+
+.page-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px;
+  flex-wrap: wrap; gap: 12px;
+}
+
+.page-header h1 {
+  font-size: 22px; font-weight: 800;
+}
+
+.page-header p {
+  color: var(--text-secondary); font-size: 13px; margin-top: 2px;
+}
+
+/* ============================================================
+   CARDS
+============================================================ */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.cards-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  transition: var(--transition);
+}
+
+.card:hover {
+  border-color: rgba(255,255,255,0.1);
+  box-shadow: var(--shadow-card);
+}
+
+.card-gold {
+  border-color: var(--border-gold);
+  background: linear-gradient(135deg, var(--bg-card), rgba(201,168,76,0.05));
+}
+
+.card-green { border-color: rgba(46,204,113,0.2); }
+.card-red { border-color: rgba(231,76,60,0.2); }
+.card-amber { border-color: rgba(243,156,18,0.2); }
+
+.card-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+
+.icon-gold { background: var(--gold-glow); }
+.icon-green { background: var(--green-bg); }
+.icon-red { background: var(--red-bg); }
+.icon-amber { background: var(--amber-bg); }
+.icon-blue { background: var(--blue-bg); }
+.icon-silver { background: rgba(168,168,168,0.1); }
+
+.card-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.card-value {
+  font-size: 22px;
+  font-weight: 700;
+  font-family: 'Syne', sans-serif;
+  line-height: 1;
+}
+
+.card-value.gold { color: var(--gold); }
+.card-value.green { color: var(--green); }
+.card-value.red { color: var(--red); }
+.card-value.amber { color: var(--amber); }
+.card-value.silver { color: var(--silver-light); }
+
+.card-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+/* ============================================================
+   BOTÕES
+============================================================ */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 18px;
+  border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600;
+  border: none;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: #0a0a0a;
+}
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(201,168,76,0.3);
+}
+
+.btn-secondary {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+
+.btn-success {
+  background: var(--green-bg);
+  color: var(--green);
+  border: 1px solid rgba(46,204,113,0.2);
+}
+.btn-success:hover { background: rgba(46,204,113,0.2); }
+
+.btn-danger {
+  background: var(--red-bg);
+  color: var(--red);
+  border: 1px solid rgba(231,76,60,0.2);
+}
+.btn-danger:hover { background: rgba(231,76,60,0.2); }
+
+.btn-amber {
+  background: var(--amber-bg);
+  color: var(--amber);
+  border: 1px solid rgba(243,156,18,0.2);
+}
+
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-icon { padding: 8px; }
+
+/* ============================================================
+   TABELAS
+============================================================ */
+.table-wrapper {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.table-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+
+.table-title {
+  font-size: 14px; font-weight: 700;
+  font-family: 'Syne', sans-serif;
+}
+
+.table-controls { display: flex; gap: 8px; align-items: center; }
+
+.search-input {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 8px 14px;
+  font-size: 13px;
+  outline: none;
+  width: 220px;
+  transition: var(--transition);
+}
+.search-input:focus { border-color: var(--gold); }
+
+.select-filter {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 8px 14px;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.select-filter:focus { border-color: var(--gold); }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  background: rgba(255,255,255,0.02);
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: var(--transition);
+}
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+tbody td {
+  padding: 13px 16px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.table-empty {
+  text-align: center;
+  padding: 40px;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   BADGES / STATUS
+============================================================ */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px; font-weight: 600;
+}
+
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-red { background: var(--red-bg); color: var(--red); }
+.badge-amber { background: var(--amber-bg); color: var(--amber); }
+.badge-blue { background: var(--blue-bg); color: var(--blue); }
+.badge-gray { background: rgba(100,100,100,0.2); color: var(--silver); }
+.badge-gold { background: var(--gold-glow); color: var(--gold); }
+
+/* ============================================================
+   MODAL
+============================================================ */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.8);
+  backdrop-filter: blur(4px);
+  z-index: 500;
+  display: none;
+  align-items: center; justify-content: center;
+  padding: 20px;
+}
+
+.modal-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+
+.modal {
+  background: var(--bg-modal);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  width: 100%; max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: slideUp 0.25s ease;
+}
+
+.modal-lg { max-width: 800px; }
+.modal-sm { max-width: 420px; }
+
+@keyframes slideUp {
+  from { opacity:0; transform: translateY(20px) scale(0.98); }
+  to { opacity:1; transform: none; }
+}
+
+.modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.modal-header h2 { font-size: 16px; font-weight: 700; }
+
+.modal-close {
+  background: none; border: none;
+  color: var(--text-muted); font-size: 20px;
+  padding: 4px; line-height: 1;
+  transition: var(--transition);
+}
+.modal-close:hover { color: var(--red); }
+
+.modal-body { padding: 24px; }
+.modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: flex-end; gap: 10px;
+}
+
+/* ============================================================
+   FORMULÁRIOS
+============================================================ */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.form-full { grid-column: 1 / -1; }
+
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+
+.form-group label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 10px 14px;
+  font-size: 13.5px;
+  outline: none;
+  transition: var(--transition);
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-glow);
+}
+
+.form-group textarea { resize: vertical; min-height: 80px; }
+
+.form-group select option { background: var(--bg-modal); }
+
+.field-highlight {
+  background: rgba(201,168,76,0.06) !important;
+  border-color: var(--border-gold) !important;
+  color: var(--gold) !important;
+  font-weight: 600 !important;
+  font-size: 15px !important;
+}
+
+.form-divider {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+  margin: 8px 0;
+}
+
+/* ============================================================
+   TOASTS
+============================================================ */
+#toast-container {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  z-index: 9999;
+  display: flex; flex-direction: column; gap: 10px;
+}
+
+.toast {
+  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: var(--shadow-modal);
+  border-left: 3px solid;
+  min-width: 280px;
+  animation: slideInRight 0.3s ease;
+  font-size: 13px;
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.toast-success { border-color: var(--green); }
+.toast-success .toast-icon { color: var(--green); }
+.toast-error { border-color: var(--red); }
+.toast-error .toast-icon { color: var(--red); }
+.toast-warning { border-color: var(--amber); }
+.toast-warning .toast-icon { color: var(--amber); }
+.toast-info { border-color: var(--gold); }
+.toast-info .toast-icon { color: var(--gold); }
+
+.toast-icon { font-size: 18px; flex-shrink: 0; }
+.toast-msg { flex: 1; }
+
+/* ============================================================
+   DASHBOARD
+============================================================ */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.section-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.section-title {
+  font-size: 14px; font-weight: 700;
+  font-family: 'Syne', sans-serif;
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+
+.section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+  margin-left: 8px;
+}
+
+/* ============================================================
+   GRÁFICOS
+============================================================ */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.chart-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.chart-title {
+  font-size: 13px; font-weight: 700;
+  font-family: 'Syne', sans-serif;
+  margin-bottom: 16px;
+  color: var(--text-secondary);
+}
+
+.chart-container { position: relative; height: 220px; }
+
+/* ============================================================
+   PERFORMANCE PAGE
+============================================================ */
+.perf-filters {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.perf-filter-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--text-secondary);
+  padding: 6px 16px;
+  font-size: 12px; font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.perf-filter-btn:hover,
+.perf-filter-btn.active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--gold-glow);
+}
+
+/* ============================================================
+   ALERTA CARDS
+============================================================ */
+.alert-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  display: flex; align-items: center; gap: 16px;
+  margin-bottom: 10px;
+  transition: var(--transition);
+}
+
+.alert-card:hover { border-color: rgba(255,255,255,0.1); }
+.alert-card.vencido { border-left: 3px solid var(--red); }
+.alert-card.hoje { border-left: 3px solid var(--amber); }
+.alert-card.amanha { border-left: 3px solid var(--gold); }
+
+.alert-icon { font-size: 24px; flex-shrink: 0; }
+
+.alert-info { flex: 1; }
+.alert-info .alert-name { font-weight: 600; font-size: 14px; }
+.alert-info .alert-desc { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+.alert-info .alert-meta { display: flex; gap: 16px; margin-top: 6px; }
+.alert-info .alert-meta span { font-size: 12px; color: var(--text-muted); }
+.alert-info .alert-meta strong { color: var(--text-primary); }
+
+.alert-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ============================================================
+   ESTOQUE VISUAL
+============================================================ */
+.estoque-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: flex; align-items: center; gap: 20px;
+}
+
+.estoque-metal-icon {
+  width: 60px; height: 60px;
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  background: linear-gradient(135deg, var(--gold-glow), transparent);
+  border: 1px solid var(--border-gold);
+}
+
+.estoque-info h3 { font-size: 24px; font-weight: 800; color: var(--gold); }
+.estoque-info p { color: var(--text-secondary); font-size: 12px; margin-bottom: 4px; }
+.estoque-stats { display: flex; gap: 20px; margin-top: 10px; }
+.estoque-stat { }
+.estoque-stat .s-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+.estoque-stat .s-value { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+/* ============================================================
+   COMPROVANTE
+============================================================ */
+.comprovante-whats {
+  background: #0f1a0f;
+  border: 1px solid rgba(37,211,102,0.2);
+  border-radius: var(--radius);
+  padding: 20px;
+  font-family: monospace;
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  color: #e0e0e0;
+  margin-bottom: 16px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+/* ============================================================
+   EMPRÉSTIMO — Cálculo em tempo real
+============================================================ */
+.calc-result {
+  background: rgba(201,168,76,0.06);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin-top: 8px;
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.calc-item .c-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+.calc-item .c-value { font-size: 16px; font-weight: 700; color: var(--gold); margin-top: 2px; }
+
+/* ============================================================
+   CONFIRMAÇÃO DIALOG
+============================================================ */
+.confirm-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(6px);
+  z-index: 600;
+  display: none; align-items: center; justify-content: center;
+}
+.confirm-overlay.open { display: flex; }
+
+.confirm-box {
+  background: var(--bg-modal);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  max-width: 400px;
+  width: 90%;
+  text-align: center;
+  animation: slideUp 0.2s ease;
+  box-shadow: var(--shadow-modal);
+}
+
+.confirm-icon { font-size: 40px; margin-bottom: 16px; }
+.confirm-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.confirm-msg { color: var(--text-secondary); font-size: 13px; margin-bottom: 24px; }
+.confirm-actions { display: flex; gap: 10px; justify-content: center; }
+
+/* ============================================================
+   LOADING
+============================================================ */
+.loading-spinner {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.page-loading {
+  display: flex; align-items: center; justify-content: center;
+  height: 200px; gap: 12px;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   RESPONSIVO
+============================================================ */
+@media (max-width: 1200px) {
+  .cards-grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .dashboard-grid { grid-template-columns: repeat(2, 1fr); }
+  .charts-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    transform: translateX(-100%);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .main-content { margin-left: 0; }
+  .menu-toggle { display: block; }
+  .sidebar-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 99;
+    display: none;
+  }
+  .sidebar-overlay.open { display: block; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-grid-3 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .page-body { padding: 16px; }
+  .cards-grid { grid-template-columns: 1fr 1fr; }
+  .cards-grid-4 { grid-template-columns: 1fr 1fr; }
+  .dashboard-grid { grid-template-columns: 1fr 1fr; }
+  .topbar { padding: 0 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     TELA DE LOGIN
+============================================================ -->
+<div id="login-screen">
+  <div class="login-bg"></div>
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="logo-icon">⚜️</div>
+      <h1>DQ METAIS</h1>
+      <p>Sistema de Gestão</p>
+    </div>
+    <form class="login-form" id="login-form" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label>E-mail</label>
+        <input type="email" id="login-email" placeholder="seu@email.com" required>
+      </div>
+      <div class="form-group">
+        <label>Senha</label>
+        <input type="password" id="login-password" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn-login" id="btn-login-submit">Entrar no Sistema</button>
+      <div class="login-forgot" onclick="handleForgotPassword()">Esqueci minha senha</div>
+    </form>
+    <div id="login-error" style="color:var(--red);text-align:center;margin-top:12px;font-size:13px;display:none;"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     APP
+============================================================ -->
+<div id="app">
+  <div class="app-layout">
+
+    <!-- Sidebar Overlay (mobile) -->
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">⚜️</div>
+        <div class="sidebar-brand">
+          <h2>DQ METAIS</h2>
+          <p>Gestão Financeira</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-label">Principal</div>
+        </div>
+        <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+          <span class="nav-icon">📊</span> Dashboard
+        </div>
+        <div class="nav-item" data-page="clientes" onclick="navigate('clientes')">
+          <span class="nav-icon">👥</span> Clientes
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-label">Operações</div>
+        </div>
+        <div class="nav-item" data-page="comprar" onclick="navigate('comprar')">
+          <span class="nav-icon">📥</span> Comprar Metal
+        </div>
+        <div class="nav-item" data-page="estoque" onclick="navigate('estoque')">
+          <span class="nav-icon">📦</span> Estoque
+        </div>
+        <div class="nav-item" data-page="vender" onclick="navigate('vender')">
+          <span class="nav-icon">📤</span> Vender Metal
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-label">Financeiro</div>
+        </div>
+        <div class="nav-item" data-page="recebimentos" onclick="navigate('recebimentos')">
+          <span class="nav-icon">💳</span> Recebimentos
+        </div>
+        <div class="nav-item" data-page="emprestimos" onclick="navigate('emprestimos')">
+          <span class="nav-icon">💵</span> Empréstimos
+        </div>
+        <div class="nav-item" data-page="alertas" onclick="navigate('alertas')">
+          <span class="nav-icon">🔔</span> Alertas
+          <span class="nav-badge" id="badge-alertas">0</span>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-label">Análise</div>
+        </div>
+        <div class="nav-item" data-page="performance" onclick="navigate('performance')">
+          <span class="nav-icon">📈</span> Lucro & Performance
+        </div>
+        <div class="nav-item" data-page="relatorios" onclick="navigate('relatorios')">
+          <span class="nav-icon">📋</span> Relatórios
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-label">Sistema</div>
+        </div>
+        <div class="nav-item" data-page="configuracoes" onclick="navigate('configuracoes')">
+          <span class="nav-icon">⚙️</span> Configurações
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="user-avatar" id="user-avatar">DQ</div>
+          <div class="user-info">
+            <div class="user-name" id="user-name">Usuário</div>
+            <div class="user-role" id="user-role">Administrador</div>
+          </div>
+          <button class="btn-logout" onclick="handleLogout()" title="Sair">⏻</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main-content">
+      <div class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+          <div class="page-title" id="page-title">Dashboard</div>
+        </div>
+        <div class="topbar-right">
+          <div class="topbar-date" id="topbar-date"></div>
+          <button class="btn-notif" onclick="navigate('alertas')">
+            🔔<span class="notif-dot" id="notif-dot" style="display:none"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="page-body">
+
+        <!-- ==================== DASHBOARD ==================== -->
+        <div class="page active" id="page-dashboard">
+          <div class="page-header">
+            <div>
+              <h1>Dashboard</h1>
+              <p>Visão geral das operações — DQ Metais</p>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" onclick="navigate('vender')">➕ Nova Venda</button>
+              <button class="btn btn-secondary" onclick="navigate('comprar')">📥 Comprar Metal</button>
+            </div>
+          </div>
+
+          <div class="dashboard-grid" id="dash-cards">
+            <!-- cards dinâmicos -->
+            <div class="card card-gold">
+              <div class="card-icon icon-gold">🥇</div>
+              <div class="card-label">Estoque Ouro</div>
+              <div class="card-value gold" id="d-estoque-ouro">–</div>
+              <div class="card-sub">gramas disponíveis</div>
+            </div>
+            <div class="card card-gold">
+              <div class="card-icon icon-silver">🥈</div>
+              <div class="card-label">Estoque Prata</div>
+              <div class="card-value silver" id="d-estoque-prata">–</div>
+              <div class="card-sub">gramas disponíveis</div>
+            </div>
+            <div class="card">
+              <div class="card-icon icon-gold">💰</div>
+              <div class="card-label">Valor do Estoque</div>
+              <div class="card-value gold" id="d-valor-estoque">–</div>
+              <div class="card-sub">investimento atual</div>
+            </div>
+            <div class="card card-green">
+              <div class="card-icon icon-green">📤</div>
+              <div class="card-label">Vendido no Mês</div>
+              <div class="card-value green" id="d-vendido-mes">–</div>
+              <div class="card-sub">total do mês</div>
+            </div>
+            <div class="card card-green">
+              <div class="card-icon icon-green">✅</div>
+              <div class="card-label">Recebido no Mês</div>
+              <div class="card-value green" id="d-recebido-mes">–</div>
+              <div class="card-sub">pagamentos confirmados</div>
+            </div>
+            <div class="card">
+              <div class="card-icon icon-blue">💳</div>
+              <div class="card-label">A Receber</div>
+              <div class="card-value" id="d-a-receber">–</div>
+              <div class="card-sub">parcelas em aberto</div>
+            </div>
+            <div class="card card-amber">
+              <div class="card-icon icon-amber">⚠️</div>
+              <div class="card-label">Parcelas Vencidas</div>
+              <div class="card-value amber" id="d-vencidas">–</div>
+              <div class="card-sub">cobranças pendentes</div>
+            </div>
+            <div class="card card-red">
+              <div class="card-icon icon-red">🔴</div>
+              <div class="card-label">Empréstimos Ativos</div>
+              <div class="card-value red" id="d-emprestimos">–</div>
+              <div class="card-sub">contratos abertos</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+            <div class="section-card">
+              <div class="section-title">🗓️ Próximos Vencimentos</div>
+              <div id="proximos-vencimentos"></div>
+            </div>
+            <div class="section-card">
+              <div class="section-title">🔴 Cobranças Vencidas</div>
+              <div id="cobrancas-vencidas"></div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">📋 Últimas Vendas</div>
+            <div id="ultimas-vendas"></div>
+          </div>
+        </div>
+
+        <!-- ==================== CLIENTES ==================== -->
+        <div class="page" id="page-clientes">
+          <div class="page-header">
+            <div><h1>Clientes</h1><p>Cadastro e histórico de clientes</p></div>
+            <button class="btn btn-primary" onclick="openModal('modal-cliente')">➕ Novo Cliente</button>
+          </div>
+          <div class="table-wrapper">
+            <div class="table-header">
+              <div class="table-title">Lista de Clientes</div>
+              <div class="table-controls">
+                <input type="text" class="search-input" placeholder="🔍 Buscar por nome, CPF, telefone..." id="search-clientes" oninput="filterClientes()">
+                <select class="select-filter" onchange="filterClientes()" id="filter-status-cliente">
+                  <option value="">Todos</option>
+                  <option value="ativo">Ativos</option>
+                  <option value="inativo">Inativos</option>
+                </select>
+              </div>
+            </div>
+            <table>
+              <thead><tr>
+                <th>Nome</th><th>Telefone</th><th>CPF/RG</th><th>Cidade</th><th>Status</th><th>Ações</th>
+              </tr></thead>
+              <tbody id="tbody-clientes">
+                <tr><td colspan="6" class="table-empty">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ==================== COMPRAR METAL ==================== -->
+        <div class="page" id="page-comprar">
+          <div class="page-header">
+            <div><h1>Comprar Metal</h1><p>Registrar entrada de metais no estoque</p></div>
+            <button class="btn btn-primary" onclick="openModal('modal-compra')">➕ Nova Compra</button>
+          </div>
+          <div class="table-wrapper">
+            <div class="table-header">
+              <div class="table-title">Histórico de Compras</div>
+              <div class="table-controls">
+                <select class="select-filter" id="filter-metal-compra" onchange="loadCompras()">
+                  <option value="">Todos os metais</option>
+                  <option value="ouro">Ouro</option>
+                  <option value="prata">Prata</option>
+                  <option value="outro">Outro</option>
+                </select>
+              </div>
+            </div>
+            <table>
+              <thead><tr>
+                <th>Data</th><th>Fornecedor</th><th>Metal</th><th>Peso</th><th>Valor/g</th><th>Total</th><th>Ações</th>
+              </tr></thead>
+              <tbody id="tbody-compras">
+                <tr><td colspan="7" class="table-empty">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ==================== ESTOQUE ==================== -->
+        <div class="page" id="page-estoque">
+          <div class="page-header">
+            <div><h1>Estoque de Metais</h1><p>Posição atual e movimentações</p></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px" id="estoque-cards"></div>
+          <div class="table-wrapper">
+            <div class="table-header">
+              <div class="table-title">📋 Movimentações de Estoque</div>
+              <div class="table-controls">
+                <select class="select-filter" id="filter-metal-mov" onchange="loadMovimentacoes()">
+                  <option value="">Todos</option>
+                  <option value="ouro">Ouro</option>
+                  <option value="prata">Prata</option>
+                  <option value="outro">Outro</option>
+                </select>
+              </div>
+            </div>
+            <table>
+              <thead><tr>
+                <th>Data</th><th>Metal</th><th>Tipo</th><th>Peso</th><th>Valor/g</th><th>Total</th><th>Origem</th><th>Obs</th>
+              </tr></thead>
+              <tbody id="tbody-movimentacoes">
+                <tr><td colspan="8" class="table-empty">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ==================== VENDER METAL ==================== -->
+        <div class="page" id="page-vender">
+          <div class="page-header">
+            <div><h1>Vender Metal</h1><p>Registrar vendas e gerar comprovantes</p></div>
+            <button class="btn btn-primary" onclick="openModal('modal-venda')">➕ Nova Venda</button>
+          </div>
+          <div class="table-wrapper">
+            <div class="table-header">
+              <div class="table-title">Histórico de Vendas</div>
+              <div class="table-controls">
+                <select class="select-filter" id="filter-metal-venda" onchange="loadVendas()">
+                  <option value="">Todos os metais</option>
+                  <option value="ouro">Ouro</option>
+                  <option value="prata">Prata</option>
+                  <option value="outro">Outro</option>
+                </select>
+              </div>
+            </div>
+            <table>
+              <thead><tr>
+                <th>Data</th><th>Cliente</th><th>Metal</th><th>Peso</th><th>Valor/g</th><th>Total</th><th>Lucro</th><th>Status</th><th>Ações</th>
+              </tr></thead>
+              <tbody id="tbody-vendas">
+                <tr><td colspan="9" class="table-empty">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ==================== RECEBIMENTOS ==================== -->
+        <div class="page" id="page-recebimentos">
+          <div class="page-header">
+            <div><h1>Recebimentos</h1><p>Parcelas e cobranças de vendas</p></div>
+          </div>
+          <div class="cards-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+            <div class="card card-amber">
+              <div class="card-icon icon-amber">⏳</div>
+              <div class="card-label">Em Aberto</div>
+              <div class="card-value amber" id="r-em-aberto">–</div>
+            </div>
+            <div class="card card-red">
+              <div class="card-icon icon-red">🔴</div>
+              <div class="card-label">Vencidas</div>
+              <div class="card-value red" id="r-vencidas">–</div>
+            </div>
+            <div class="card card-green">
+              <div class="card-icon icon-green">✅</div>
+              <div class="card-label">Pagas</div>
+              <div class="card-value green" id="r-pagas">–</div>
+            </div>
+            <div class="card">
+              <div class="card-icon icon-blue">💰</div>
+              <div class="card-label">Total a Receber</div>
+              <div class="card-value" id="r-total">–</div>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <div class="table-header">
+              <div class="table-title">Parcelas</div>
+              <div class="table-controls">
+                <input type="text" class="search-input" placeholder="🔍 Buscar cliente..." id="search-recebimentos" oninput="filterRecebimentos()">
+                <select class="select-filter" id="filter-status-parcela" onchange="loadParcelas()">
+                  <option value="">Todos os status</option>
+                  <option value="em_aberto">Em Aberto</option>
+                  <option value="vencendo">Vencendo Hoje</option>
+                  <option value="vencida">Vencida</option>
+                  <option value="paga">Paga</option>
+                  <option value="renegociada">Renegociada</option>
+                </select>
+              </div>
+            </div>
+            <table>
+              <thead><tr>
+                <th>Cliente</th><th>Venda</th><th>Parcela</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ações</th>
+              </tr></thead>
+              <tbody id="tbody-parcelas">
+                <tr><td colspan="7" class="table-empty">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ==================== EMPRÉSTIMOS ==================== -->
+        <div class="page" id="page-emprestimos">
+          <div class="page-header">
+            <div><h1>Empréstimos</h1><p>Controle de empréstimos e juros</p></div>
+            <button class="btn btn-primary" onclick="openModal('modal-emprestimo')">➕ Novo Empréstimo</button>
+          </div>
+          <div class="cards-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+            <div class="card card-red">
+              <div class="card-icon icon-red">💵</div>
+              <div class="card-label">Capital Emprestado</div>
+              <div class="card-value red" id="e-capital">–</div>
+            </div>
+            <div class="card card-gold">
+              <div class="card-icon icon-gold">📈</div>
+              <div class="card-label">Juros Previstos</div>
+              <div class="card-value gold" id="e-juros">–</div>
+            </div>
+            <div class="card card-green">
+              <div class="card-icon icon-green">✅</div>
+              <div class="card-label">Juros Recebidos</div>
+              <div class="card-value green" id="e-juros-rec">–</div>
+            </div>
+            <div class="card card-amber">
+              <div class="card-icon icon-amber">⚠️</div>
+              <div class="card-label">Vencidos</div>
+              <div class="card-value amber" id="e-vencidos">–</div>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <div class="table-header">
+              <div class="table-title">Contratos de Empréstimo</div>
+              <div class="table-controls">
+                <select class="select-filter" id="filter-status-emp" onchange="loadEmprestimos()">
+                  <option value="">Todos</option>
+                  <option value="aberto">Abertos</option>
+                  <option value="vencendo">Vencendo</option>
+                  <option value="vencido">Vencidos</option>
+                  <option value="pago">Pagos</option>
+                  <option value="renegociado">Renegociados</option>
+                </select>
+              </div>
+            </div>
+            <table>
+              <thead><tr>
+                <th>Cliente</th><th>Emprestado</th><th>Juros/mês</th><th>Dias</th><th>Total a Receber</th><th>Vencimento</th><th>Status</th><th>Ações</th>
+              </tr></thead>
+              <tbody id="tbody-emprestimos">
+                <tr><td colspan="8" class="table-empty">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ==================== ALERTAS ==================== -->
+        <div class="page" id="page-alertas">
+          <div class="page-header">
+            <div><h1>Alertas de Cobrança</h1><p>Vencimentos e cobranças pendentes</p></div>
+            <button class="btn btn-secondary" onclick="loadAlertas()">🔄 Atualizar</button>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title" style="color:var(--red)">🔴 Vencidos</div>
+            <div id="alertas-vencidos"></div>
+          </div>
+          <div class="section-card">
+            <div class="section-title" style="color:var(--amber)">🟡 Vence Hoje</div>
+            <div id="alertas-hoje"></div>
+          </div>
+          <div class="section-card">
+            <div class="section-title" style="color:var(--gold)">🔔 Vence Amanhã</div>
+            <div id="alertas-amanha"></div>
+          </div>
+        </div>
+
+        <!-- ==================== LUCRO & PERFORMANCE ==================== -->
+        <div class="page" id="page-performance">
+          <div class="page-header">
+            <div><h1>Lucro & Performance</h1><p>Análise financeira completa — DQ Metais</p></div>
+          </div>
+          <div class="perf-filters">
+            <button class="perf-filter-btn active" data-periodo="mes" onclick="setPeriodo(this,'mes')">Este Mês</button>
+            <button class="perf-filter-btn" data-periodo="semana" onclick="setPeriodo(this,'semana')">Esta Semana</button>
+            <button class="perf-filter-btn" data-periodo="hoje" onclick="setPeriodo(this,'hoje')">Hoje</button>
+            <button class="perf-filter-btn" data-periodo="mes_ant" onclick="setPeriodo(this,'mes_ant')">Mês Anterior</button>
+            <button class="perf-filter-btn" data-periodo="30d" onclick="setPeriodo(this,'30d')">30 Dias</button>
+            <button class="perf-filter-btn" data-periodo="90d" onclick="setPeriodo(this,'90d')">90 Dias</button>
+            <button class="perf-filter-btn" data-periodo="ano" onclick="setPeriodo(this,'ano')">Ano</button>
+          </div>
+
+          <div class="dashboard-grid" style="margin-bottom:24px" id="perf-cards">
+            <div class="card card-green">
+              <div class="card-icon icon-green">💰</div>
+              <div class="card-label">Lucro Bruto Total</div>
+              <div class="card-value green" id="p-lucro-total">–</div>
+            </div>
+            <div class="card card-green">
+              <div class="card-icon icon-green">📈</div>
+              <div class="card-label">Lucro Realizado</div>
+              <div class="card-value green" id="p-lucro-realizado">–</div>
+            </div>
+            <div class="card">
+              <div class="card-icon icon-blue">⏳</div>
+              <div class="card-label">Lucro a Receber</div>
+              <div class="card-value" id="p-lucro-receber">–</div>
+            </div>
+            <div class="card card-gold">
+              <div class="card-icon icon-gold">🏆</div>
+              <div class="card-label">Margem Média</div>
+              <div class="card-value gold" id="p-margem">–</div>
+            </div>
+            <div class="card">
+              <div class="card-icon icon-gold">🥇</div>
+              <div class="card-label">Lucro com Ouro</div>
+              <div class="card-value" id="p-lucro-ouro">–</div>
+            </div>
+            <div class="card">
+              <div class="card-icon icon-silver">🥈</div>
+              <div class="card-label">Lucro com Prata</div>
+              <div class="card-value" id="p-lucro-prata">–</div>
+            </div>
+            <div class="card card-gold">
+              <div class="card-icon icon-gold">📊</div>
+              <div class="card-label">Juros Previstos</div>
+              <div class="card-value gold" id="p-juros-prev">–</div>
+            </div>
+            <div class="card card-green">
+              <div class="card-icon icon-green">✅</div>
+              <div class="card-label">Juros Recebidos</div>
+              <div class="card-value green" id="p-juros-rec">–</div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="chart-card">
+              <div class="chart-title">📈 Evolução do Lucro</div>
+              <div class="chart-container"><canvas id="chart-lucro"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-title">🥧 Lucro por Metal</div>
+              <div class="chart-container"><canvas id="chart-metal"></canvas></div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">🏆 Melhores Clientes por Lucro</div>
+            <table>
+              <thead><tr><th>Cliente</th><th>Operações</th><th>Volume Total</th><th>Lucro Gerado</th><th>Margem</th></tr></thead>
+              <tbody id="tbody-top-clientes"></tbody>
+            </table>
+          </div>
+
+          <div class="table-wrapper" style="margin-top:20px">
+            <div class="table-header">
+              <div class="table-title">Análise Detalhada</div>
+            </div>
+            <table>
+              <thead><tr>
+                <th>Data</th><th>Cliente</th><th>Operação</th><th>Metal</th><th>Valor Total</th><th>Custo</th><th>Lucro</th><th>Margem</th><th>Status</th>
+              </tr></thead>
+              <tbody id="tbody-analise"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ==================== RELATÓRIOS ==================== -->
+        <div class="page" id="page-relatorios">
+          <div class="page-header">
+            <div><h1>Relatórios</h1><p>Exportar dados e análises</p></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px">
+            <div class="form-group">
+              <label>Data Inicial</label>
+              <input type="date" id="rel-data-ini">
+            </div>
+            <div class="form-group">
+              <label>Data Final</label>
+              <input type="date" id="rel-data-fim">
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+            <div class="card" style="cursor:pointer" onclick="exportarRelatorio('vendas')">
+              <div class="card-icon icon-green">📤</div>
+              <div style="font-weight:700;margin-bottom:4px">Vendas de Metal</div>
+              <div class="card-sub">Exportar CSV ou PDF</div>
+              <div style="display:flex;gap:8px;margin-top:12px">
+                <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();exportarCSV('vendas')">CSV</button>
+                <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();exportarPDF('vendas')">PDF</button>
+              </div>
+            </div>
+            <div class="card" style="cursor:pointer">
+              <div class="card-icon icon-blue">📥</div>
+              <div style="font-weight:700;margin-bottom:4px">Compras de Metal</div>
+              <div class="card-sub">Exportar CSV ou PDF</div>
+              <div style="display:flex;gap:8px;margin-top:12px">
+                <button class="btn btn-secondary btn-sm" onclick="exportarCSV('compras')">CSV</button>
+                <button class="btn btn-primary btn-sm" onclick="exportarPDF('compras')">PDF</button>
+              </div>
+            </div>
+            <div class="card" style="cursor:pointer">
+              <div class="card-icon icon-gold">💰</div>
+              <div style="font-weight:700;margin-bottom:4px">Lucro por Venda</div>
+              <div class="card-sub">Exportar CSV ou PDF</div>
+              <div style="display:flex;gap:8px;margin-top:12px">
+                <button class="btn btn-secondary btn-sm" onclick="exportarCSV('lucro')">CSV</button>
+                <button class="btn btn-primary btn-sm" onclick="exportarPDF('lucro')">PDF</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-icon icon-amber">💳</div>
+              <div style="font-weight:700;margin-bottom:4px">Contas a Receber</div>
+              <div class="card-sub">Parcelas em aberto</div>
+              <div style="display:flex;gap:8px;margin-top:12px">
+                <button class="btn btn-secondary btn-sm" onclick="exportarCSV('receber')">CSV</button>
+                <button class="btn btn-primary btn-sm" onclick="exportarPDF('receber')">PDF</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-icon icon-red">⚠️</div>
+              <div style="font-weight:700;margin-bottom:4px">Parcelas Vencidas</div>
+              <div class="card-sub">Cobranças pendentes</div>
+              <div style="display:flex;gap:8px;margin-top:12px">
+                <button class="btn btn-secondary btn-sm" onclick="exportarCSV('vencidas')">CSV</button>
+                <button class="btn btn-primary btn-sm" onclick="exportarPDF('vencidas')">PDF</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-icon icon-gold">📊</div>
+              <div style="font-weight:700;margin-bottom:4px">Empréstimos</div>
+              <div class="card-sub">Todos os contratos</div>
+              <div style="display:flex;gap:8px;margin-top:12px">
+                <button class="btn btn-secondary btn-sm" onclick="exportarCSV('emprestimos')">CSV</button>
+                <button class="btn btn-primary btn-sm" onclick="exportarPDF('emprestimos')">PDF</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== CONFIGURAÇÕES ==================== -->
+        <div class="page" id="page-configuracoes">
+          <div class="page-header">
+            <div><h1>Configurações</h1><p>Dados da empresa e preferências</p></div>
+            <button class="btn btn-primary" onclick="salvarConfiguracoes()">💾 Salvar Configurações</button>
+          </div>
+          <div class="section-card">
+            <div class="section-title">🏢 Dados da Empresa</div>
+            <div class="form-grid">
+              <div class="form-group form-full">
+                <label>Nome da Empresa</label>
+                <input type="text" id="cfg-nome" value="DQ Metais">
+              </div>
+              <div class="form-group">
+                <label>Telefone</label>
+                <input type="text" id="cfg-telefone" placeholder="(19) 99999-9999">
+              </div>
+              <div class="form-group">
+                <label>Documento/CNPJ</label>
+                <input type="text" id="cfg-documento" placeholder="Opcional">
+              </div>
+              <div class="form-group">
+                <label>Endereço</label>
+                <input type="text" id="cfg-endereco">
+              </div>
+              <div class="form-group">
+                <label>Cidade</label>
+                <input type="text" id="cfg-cidade">
+              </div>
+              <div class="form-group">
+                <label>Estado</label>
+                <input type="text" id="cfg-estado">
+              </div>
+              <div class="form-group">
+                <label>Juros Padrão Mensal (%)</label>
+                <input type="number" id="cfg-juros" value="30" step="0.01">
+              </div>
+              <div class="form-group">
+                <label>Casas Decimais (Peso)</label>
+                <select id="cfg-decimais">
+                  <option value="2">2 casas</option>
+                  <option value="3" selected>3 casas</option>
+                  <option value="4">4 casas</option>
+                </select>
+              </div>
+              <div class="form-group form-full">
+                <label>Rodapé dos Comprovantes</label>
+                <input type="text" id="cfg-rodape" value="DQ Metais">
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /page-body -->
+    </main>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAIS
+============================================================ -->
+
+<!-- Modal Cliente -->
+<div class="modal-overlay" id="modal-cliente">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-cliente-title">Novo Cliente</h2>
+      <button class="modal-close" onclick="closeModal('modal-cliente')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="cliente-id">
+      <div class="form-grid">
+        <div class="form-group form-full">
+          <label>Nome Completo *</label>
+          <input type="text" id="cli-nome" placeholder="Nome do cliente">
+        </div>
+        <div class="form-group">
+          <label>Telefone</label>
+          <input type="text" id="cli-telefone" placeholder="(19) 99999-9999">
+        </div>
+        <div class="form-group">
+          <label>CPF / RG</label>
+          <input type="text" id="cli-cpf">
+        </div>
+        <div class="form-group form-full">
+          <label>Endereço</label>
+          <input type="text" id="cli-endereco">
+        </div>
+        <div class="form-group">
+          <label>Número</label>
+          <input type="text" id="cli-numero">
+        </div>
+        <div class="form-group">
+          <label>Bairro</label>
+          <input type="text" id="cli-bairro">
+        </div>
+        <div class="form-group">
+          <label>Cidade</label>
+          <input type="text" id="cli-cidade">
+        </div>
+        <div class="form-group">
+          <label>Estado</label>
+          <input type="text" id="cli-estado" maxlength="2" placeholder="SP">
+        </div>
+        <div class="form-group">
+          <label>CEP</label>
+          <input type="text" id="cli-cep">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="cli-status">
+            <option value="ativo">Ativo</option>
+            <option value="inativo">Inativo</option>
+          </select>
+        </div>
+        <div class="form-group form-full">
+          <label>Observações</label>
+          <textarea id="cli-obs" placeholder="Informações adicionais..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-cliente')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarCliente()">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Compra -->
+<div class="modal-overlay" id="modal-compra">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Nova Compra de Metal</h2>
+      <button class="modal-close" onclick="closeModal('modal-compra')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Data da Compra *</label>
+          <input type="date" id="cmp-data">
+        </div>
+        <div class="form-group">
+          <label>Tipo de Metal *</label>
+          <select id="cmp-tipo">
+            <option value="">Selecione...</option>
+            <option value="ouro">🥇 Ouro</option>
+            <option value="prata">🥈 Prata</option>
+            <option value="outro">🔵 Outro</option>
+          </select>
+        </div>
+        <div class="form-group form-full">
+          <label>Fornecedor</label>
+          <input type="text" id="cmp-fornecedor" placeholder="Nome do fornecedor">
+        </div>
+        <div class="form-group">
+          <label>Peso em Gramas *</label>
+          <input type="number" id="cmp-peso" step="0.001" min="0.001" placeholder="0,000" oninput="calcularCompra()">
+        </div>
+        <div class="form-group">
+          <label>Valor da Grama (R$)</label>
+          <input type="number" id="cmp-vgrama" step="0.0001" min="0" placeholder="0,0000" oninput="calcularCompra('vgrama')">
+        </div>
+        <div class="form-group form-full">
+          <label>Valor Total da Compra (R$)</label>
+          <input type="number" id="cmp-total" step="0.01" min="0" placeholder="Calculado automaticamente" class="field-highlight" oninput="calcularCompra('total')">
+        </div>
+        <div class="form-group form-full">
+          <label>Observações</label>
+          <textarea id="cmp-obs" placeholder="Informações adicionais..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-compra')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarCompra()">💾 Registrar Compra</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Venda -->
+<div class="modal-overlay" id="modal-venda">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2>Nova Venda de Metal</h2>
+      <button class="modal-close" onclick="closeModal('modal-venda')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Cliente *</label>
+          <select id="vnd-cliente">
+            <option value="">Selecione o cliente...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Data da Venda *</label>
+          <input type="date" id="vnd-data">
+        </div>
+        <div class="form-group">
+          <label>Tipo de Metal *</label>
+          <select id="vnd-tipo" onchange="updateEstoqueInfo()">
+            <option value="">Selecione...</option>
+            <option value="ouro">🥇 Ouro</option>
+            <option value="prata">🥈 Prata</option>
+            <option value="outro">🔵 Outro</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Estoque Disponível</label>
+          <input type="text" id="vnd-estoque-info" readonly style="background:transparent;border-color:var(--border-gold);color:var(--gold)">
+        </div>
+        <div class="form-group form-full">
+          <label>Descrição do Produto</label>
+          <input type="text" id="vnd-descricao" placeholder="Ex: Anel de ouro 18k, 10g">
+        </div>
+        <div class="form-group">
+          <label>Peso em Gramas *</label>
+          <input type="number" id="vnd-peso" step="0.001" min="0.001" placeholder="0,000" oninput="calcularVenda()">
+        </div>
+        <div class="form-group">
+          <label>Valor da Grama (R$)</label>
+          <input type="number" id="vnd-vgrama" step="0.0001" min="0" placeholder="0,0000" oninput="calcularVenda('vgrama')">
+        </div>
+        <div class="form-group form-full">
+          <label>Valor Total da Venda (R$)</label>
+          <input type="number" id="vnd-total" step="0.01" placeholder="Calculado automaticamente" class="field-highlight" oninput="calcularVenda('total')">
+        </div>
+
+        <div class="form-group form-full">
+          <div style="background:var(--green-bg);border:1px solid rgba(46,204,113,0.2);border-radius:var(--radius-sm);padding:12px 16px;display:flex;gap:24px">
+            <div><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase">Custo</div><div id="vnd-custo" style="color:var(--text-secondary);font-weight:700">–</div></div>
+            <div><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase">Lucro Bruto</div><div id="vnd-lucro" style="color:var(--green);font-weight:700">–</div></div>
+            <div><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase">Margem</div><div id="vnd-margem" style="color:var(--green);font-weight:700">–</div></div>
+          </div>
+        </div>
+
+        <div class="form-divider"></div>
+
+        <div class="form-group">
+          <label>Forma de Pagamento</label>
+          <select id="vnd-forma">
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="PIX">PIX</option>
+            <option value="Transferência">Transferência</option>
+            <option value="Cheque">Cheque</option>
+            <option value="Boleto">Boleto</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tipo de Pagamento *</label>
+          <select id="vnd-tipo-pag" onchange="toggleParcelas()">
+            <option value="avista">À Vista</option>
+            <option value="parcelado">Parcelado</option>
+          </select>
+        </div>
+        <div class="form-group" id="grupo-parcelas" style="display:none">
+          <label>Quantidade de Parcelas *</label>
+          <input type="number" id="vnd-parcelas" min="2" max="60" value="2">
+        </div>
+        <div class="form-group">
+          <label>Data do Primeiro Vencimento *</label>
+          <input type="date" id="vnd-vencimento">
+        </div>
+        <div class="form-group form-full">
+          <label>Observações</label>
+          <textarea id="vnd-obs" placeholder="Informações adicionais..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-venda')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarVenda()">💾 Registrar Venda</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Empréstimo -->
+<div class="modal-overlay" id="modal-emprestimo">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Novo Empréstimo</h2>
+      <button class="modal-close" onclick="closeModal('modal-emprestimo')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group form-full">
+          <label>Cliente *</label>
+          <select id="emp-cliente">
+            <option value="">Selecione o cliente...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Valor Emprestado (R$) *</label>
+          <input type="number" id="emp-valor" step="0.01" min="0.01" placeholder="0,00" oninput="calcularEmprestimo()">
+        </div>
+        <div class="form-group">
+          <label>Juros Mensal (%) *</label>
+          <input type="number" id="emp-juros" step="0.0001" min="0" placeholder="30" oninput="calcularEmprestimo()">
+        </div>
+        <div class="form-group">
+          <label>Data Inicial *</label>
+          <input type="date" id="emp-data-ini" oninput="calcularEmprestimo()">
+        </div>
+        <div class="form-group">
+          <label>Data Prevista de Pagamento *</label>
+          <input type="date" id="emp-data-fim" oninput="calcularEmprestimo()">
+        </div>
+        <div class="form-group form-full">
+          <div class="calc-result" id="emp-calc">
+            <div class="calc-item"><div class="c-label">Juros Diário</div><div class="c-value" id="c-jdiario">–</div></div>
+            <div class="calc-item"><div class="c-label">Dias</div><div class="c-value" id="c-dias">–</div></div>
+            <div class="calc-item"><div class="c-label">% Total</div><div class="c-value" id="c-ptotal">–</div></div>
+            <div class="calc-item"><div class="c-label">Valor Juros</div><div class="c-value" id="c-vjuros">–</div></div>
+            <div class="calc-item" style="grid-column:1/-1"><div class="c-label">Total a Receber</div><div class="c-value" style="font-size:22px" id="c-total">–</div></div>
+          </div>
+        </div>
+        <div class="form-group form-full">
+          <label>Observações</label>
+          <textarea id="emp-obs" placeholder="Informações adicionais..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-emprestimo')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarEmprestimo()">💾 Registrar Empréstimo</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Comprovante -->
+<div class="modal-overlay" id="modal-comprovante">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Comprovante</h2>
+      <button class="modal-close" onclick="closeModal('modal-comprovante')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="comprovante-whats" id="comprovante-texto"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-comprovante')">Fechar</button>
+      <button class="btn btn-success" onclick="copiarComprovante()">📋 Copiar WhatsApp</button>
+      <button class="btn btn-primary" onclick="gerarPDFComprovante()">📄 Gerar PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Pagar Parcela -->
+<div class="modal-overlay" id="modal-pagar">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h2>Registrar Pagamento</h2>
+      <button class="modal-close" onclick="closeModal('modal-pagar')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="pagar-id">
+      <input type="hidden" id="pagar-tipo">
+      <div class="form-group">
+        <label>Valor Pago (R$) *</label>
+        <input type="number" id="pagar-valor" step="0.01" class="field-highlight">
+      </div>
+      <div class="form-group">
+        <label>Data do Pagamento *</label>
+        <input type="date" id="pagar-data">
+      </div>
+      <div class="form-group">
+        <label>Forma de Pagamento</label>
+        <select id="pagar-forma">
+          <option value="Dinheiro">Dinheiro</option>
+          <option value="PIX">PIX</option>
+          <option value="Transferência">Transferência</option>
+          <option value="Cheque">Cheque</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Observações</label>
+        <textarea id="pagar-obs"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-pagar')">Cancelar</button>
+      <button class="btn btn-success" onclick="confirmarPagamento()">✅ Confirmar Pagamento</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-icon" id="confirm-icon">⚠️</div>
+    <div class="confirm-title" id="confirm-title">Confirmar ação</div>
+    <div class="confirm-msg" id="confirm-msg">Deseja continuar?</div>
+    <div class="confirm-actions">
+      <button class="btn btn-secondary" onclick="closeConfirm()">Cancelar</button>
+      <button class="btn btn-danger" id="confirm-btn-ok" onclick="confirmAction()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+// ============================================================
+// CONFIGURAÇÃO SUPABASE
+// ============================================================
+const SUPABASE_URL = 'https://kwrbrvwkxcmyyrmywagt.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_pibbYa_Us3ptq_CktN2-Ig_aiSGje4d';
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ============================================================
+// ESTADO GLOBAL
+// ============================================================
+let currentUser = null;
+let currentPeriodo = 'mes';
+let confirmCallback = null;
+let currentComprovanteTexto = '';
+let estoqueCache = {};
+let clientesCache = [];
+
+// ============================================================
+// INICIALIZAÇÃO
+// ============================================================
+document.addEventListener('DOMContentLoaded', async () => {
+  updateTopbarDate();
+
+  const { data: { session } } = await db.auth.getSession();
+  if (session) {
+    currentUser = session.user;
+    await initApp();
+  }
+
+  db.auth.onAuthStateChange(async (event, session) => {
+    if (event === 'SIGNED_IN') {
+      currentUser = session.user;
+      await initApp();
+    } else if (event === 'SIGNED_OUT') {
+      currentUser = null;
+      showLogin();
+    }
+  });
+});
+
+async function initApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  await loadProfile();
+  await ensureConfiguracao();
+  setDefaultDates();
+  await loadDashboard();
+  await loadAlertas();
+  await updateBadgeAlertas();
+}
+
+function showLogin() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+function updateTopbarDate() {
+  const now = new Date();
+  document.getElementById('topbar-date').textContent = now.toLocaleDateString('pt-BR', {
+    weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+  });
+}
+
+function setDefaultDates() {
+  const today = new Date().toISOString().split('T')[0];
+  const fields = ['cmp-data','vnd-data','vnd-vencimento','emp-data-ini','pagar-data'];
+  fields.forEach(f => {
+    const el = document.getElementById(f);
+    if (el) el.value = today;
+  });
+  const ini = document.getElementById('rel-data-ini');
+  const fim = document.getElementById('rel-data-fim');
+  if (ini) ini.value = new Date(new Date().setDate(1)).toISOString().split('T')[0];
+  if (fim) fim.value = today;
+}
+
+async function loadProfile() {
+  const { data } = await db.from('profiles').select('*').eq('id', currentUser.id).single();
+  if (data) {
+    document.getElementById('user-name').textContent = data.nome || currentUser.email;
+    document.getElementById('user-role').textContent = capitalize(data.perfil || 'administrador');
+    const initials = (data.nome || 'DQ').split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+    document.getElementById('user-avatar').textContent = initials;
+  }
+}
+
+async function ensureConfiguracao() {
+  const { data } = await db.from('configuracoes_empresa').select('*').eq('owner_id', currentUser.id).single();
+  if (!data) {
+    await db.from('configuracoes_empresa').insert({
+      owner_id: currentUser.id,
+      nome_empresa: 'DQ Metais',
+      rodape_comprovante: 'DQ Metais',
+      juros_padrao_mensal: 30,
+      created_by: currentUser.id
+    });
+  } else {
+    document.getElementById('cfg-nome').value = data.nome_empresa || 'DQ Metais';
+    document.getElementById('cfg-telefone').value = data.telefone || '';
+    document.getElementById('cfg-documento').value = data.documento || '';
+    document.getElementById('cfg-endereco').value = data.endereco || '';
+    document.getElementById('cfg-cidade').value = data.cidade || '';
+    document.getElementById('cfg-estado').value = data.estado || '';
+    document.getElementById('cfg-juros').value = data.juros_padrao_mensal || 30;
+    document.getElementById('cfg-rodape').value = data.rodape_comprovante || 'DQ Metais';
+    document.getElementById('cfg-decimais').value = data.casas_decimais_peso || 3;
+  }
+}
+
+// ============================================================
+// AUTENTICAÇÃO
+// ============================================================
+async function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('login-email').value;
+  const password = document.getElementById('login-password').value;
+  const btn = document.getElementById('btn-login-submit');
+  const err = document.getElementById('login-error');
+  err.style.display = 'none';
+  btn.textContent = '⏳ Entrando...';
+  btn.disabled = true;
+
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  if (error) {
+    err.textContent = 'E-mail ou senha incorretos.';
+    err.style.display = 'block';
+    btn.textContent = 'Entrar no Sistema';
+    btn.disabled = false;
+  }
+}
+
+async function handleForgotPassword() {
+  const email = document.getElementById('login-email').value;
+  if (!email) { showToast('Digite seu e-mail primeiro', 'warning'); return; }
+  const { error } = await db.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin
+  });
+  if (!error) showToast('Link de recuperação enviado para ' + email, 'success');
+  else showToast('Erro ao enviar e-mail de recuperação', 'error');
+}
+
+async function handleLogout() {
+  await db.auth.signOut();
+}
+
+// ============================================================
+// NAVEGAÇÃO
+// ============================================================
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelector('[data-page="' + page + '"]').classList.add('active');
+  const titles = {
+    dashboard: 'Dashboard', clientes: 'Clientes', comprar: 'Comprar Metal',
+    estoque: 'Estoque', vender: 'Vender Metal', recebimentos: 'Recebimentos',
+    emprestimos: 'Empréstimos', alertas: 'Alertas', performance: 'Lucro & Performance',
+    relatorios: 'Relatórios', configuracoes: 'Configurações'
+  };
+  document.getElementById('page-title').textContent = titles[page] || page;
+
+  if (window.innerWidth <= 900) closeSidebar();
+
+  switch (page) {
+    case 'dashboard': loadDashboard(); break;
+    case 'clientes': loadClientes(); break;
+    case 'comprar': loadCompras(); break;
+    case 'estoque': loadEstoque(); loadMovimentacoes(); break;
+    case 'vender': loadVendas(); break;
+    case 'recebimentos': loadParcelas(); break;
+    case 'emprestimos': loadEmprestimos(); break;
+    case 'alertas': loadAlertas(); break;
+    case 'performance': loadPerformance(); break;
+  }
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('open');
+}
+
+// ============================================================
+// MODAIS
+// ============================================================
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if (id === 'modal-venda' || id === 'modal-emprestimo') loadClientesSelect();
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// ============================================================
+// CONFIRM DIALOG
+// ============================================================
+function showConfirm(title, msg, icon, callback, btnLabel = 'Confirmar', btnClass = 'btn-danger') {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-msg').textContent = msg;
+  document.getElementById('confirm-icon').textContent = icon;
+  const btn = document.getElementById('confirm-btn-ok');
+  btn.textContent = btnLabel;
+  btn.className = 'btn ' + btnClass;
+  confirmCallback = callback;
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+function closeConfirm() { document.getElementById('confirm-overlay').classList.remove('open'); }
+function confirmAction() { closeConfirm(); if (confirmCallback) confirmCallback(); }
+
+// ============================================================
+// TOASTS
+// ============================================================
+function showToast(msg, type = 'info') {
+  const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.innerHTML = `<span class="toast-icon">${icons[type]}</span><span class="toast-msg">${msg}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3800);
+}
+
+// ============================================================
+// FORMATAÇÃO
+// ============================================================
+function fBRL(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function fGrama(v, dec = 3) { return Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigits: dec, maximumFractionDigits: dec}) + 'g'; }
+function fDate(d) { if (!d) return '–'; const [y,m,dd] = d.split('-'); return `${dd}/${m}/${y}`; }
+function fPct(v) { return Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 4}) + '%'; }
+function capitalize(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+
+function statusBadge(s) {
+  const map = {
+    em_aberto: ['badge-amber','⏳ Em Aberto'], vencendo: ['badge-amber','🟡 Vencendo'],
+    vencida: ['badge-red','🔴 Vencida'], paga: ['badge-green','✅ Paga'],
+    renegociada: ['badge-blue','🔄 Renegociada'], aberto: ['badge-amber','⏳ Aberto'],
+    vencido: ['badge-red','🔴 Vencido'], pago: ['badge-green','✅ Pago'],
+    renegociado: ['badge-blue','🔄 Renegociado'], ativo: ['badge-green','● Ativo'],
+    inativo: ['badge-gray','● Inativo'], ativo_emp: ['badge-red','● Ativo']
+  };
+  const [cls, label] = map[s] || ['badge-gray', s];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function diasAtraso(venc) {
+  const d = new Date(venc);
+  const hoje = new Date();
+  hoje.setHours(0,0,0,0);
+  const diff = Math.floor((hoje - d) / 86400000);
+  return diff;
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+async function loadDashboard() {
+  try {
+    const uid = currentUser.id;
+
+    // Estoque
+    const { data: estoques } = await db.from('estoque_metal').select('*').eq('owner_id', uid);
+    const ouro = estoques?.find(e => e.tipo_metal === 'ouro') || {};
+    const prata = estoques?.find(e => e.tipo_metal === 'prata') || {};
+
+    document.getElementById('d-estoque-ouro').textContent = fGrama(ouro.quantidade_gramas);
+    document.getElementById('d-estoque-prata').textContent = fGrama(prata.quantidade_gramas);
+
+    const valorEst = (ouro.quantidade_gramas || 0) * (ouro.custo_medio_grama || 0)
+                   + (prata.quantidade_gramas || 0) * (prata.custo_medio_grama || 0);
+    document.getElementById('d-valor-estoque').textContent = fBRL(valorEst);
+
+    // Vendas do mês
+    const mesIni = new Date(); mesIni.setDate(1);
+    const mesFim = new Date(new Date().setMonth(new Date().getMonth()+1,0));
+    const mesIniStr = mesIni.toISOString().split('T')[0];
+    const mesFimStr = mesFim.toISOString().split('T')[0];
+
+    const { data: vendasMes } = await db.from('vendas')
+      .select('valor_total').eq('owner_id', uid)
+      .gte('data_venda', mesIniStr).lte('data_venda', mesFimStr)
+      .is('deleted_at', null);
+    const totalVendido = vendasMes?.reduce((s, v) => s + Number(v.valor_total), 0) || 0;
+    document.getElementById('d-vendido-mes').textContent = fBRL(totalVendido);
+
+    // Parcelas
+    const { data: parcelas } = await db.from('parcelas_venda')
+      .select('valor_parcela, valor_pago, status, vencimento, data_pagamento')
+      .eq('owner_id', uid).is('deleted_at', null);
+
+    const aReceber = parcelas?.filter(p => p.status !== 'paga').reduce((s,p) => s+Number(p.valor_parcela), 0) || 0;
+    const vencidas = parcelas?.filter(p => p.status === 'vencida').length || 0;
+    document.getElementById('d-a-receber').textContent = fBRL(aReceber);
+    document.getElementById('d-vencidas').textContent = vencidas;
+
+    const recebidoMes = parcelas?.filter(p => p.status === 'paga' && p.data_pagamento >= mesIniStr && p.data_pagamento <= mesFimStr)
+      .reduce((s,p) => s+Number(p.valor_pago || p.valor_parcela), 0) || 0;
+    document.getElementById('d-recebido-mes').textContent = fBRL(recebidoMes);
+
+    // Empréstimos
+    const { data: emps } = await db.from('emprestimos')
+      .select('*').eq('owner_id', uid)
+      .not('status', 'in', '("pago","renegociado")').is('deleted_at', null);
+    document.getElementById('d-emprestimos').textContent = emps?.length || 0;
+
+    // Próximos vencimentos
+    const hoje = new Date().toISOString().split('T')[0];
+    const em7dias = new Date(Date.now() + 7*86400000).toISOString().split('T')[0];
+    const { data: proxVenc } = await db.from('parcelas_venda')
+      .select('vencimento, valor_parcela, clientes(nome)')
+      .eq('owner_id', uid).in('status', ['em_aberto','vencendo'])
+      .gte('vencimento', hoje).lte('vencimento', em7dias)
+      .is('deleted_at', null).order('vencimento').limit(8);
+
+    const pv = document.getElementById('proximos-vencimentos');
+    if (!proxVenc?.length) {
+      pv.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:8px">Nenhum vencimento nos próximos 7 dias.</div>';
+    } else {
+      pv.innerHTML = proxVenc.map(p => `
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
+          <span>${p.clientes?.nome || '–'}</span>
+          <span>${fDate(p.vencimento)}</span>
+          <span style="color:var(--amber);font-weight:600">${fBRL(p.valor_parcela)}</span>
+        </div>`).join('');
+    }
+
+    // Cobranças vencidas
+    const { data: cobVenc } = await db.from('parcelas_venda')
+      .select('vencimento, valor_parcela, clientes(nome)')
+      .eq('owner_id', uid).eq('status', 'vencida')
+      .is('deleted_at', null).order('vencimento').limit(8);
+
+    const cv = document.getElementById('cobrancas-vencidas');
+    if (!cobVenc?.length) {
+      cv.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:8px">Nenhuma cobrança vencida. 🎉</div>';
+    } else {
+      cv.innerHTML = cobVenc.map(p => `
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
+          <span>${p.clientes?.nome || '–'}</span>
+          <span style="color:var(--red)">${fDate(p.vencimento)}</span>
+          <span style="color:var(--red);font-weight:600">${fBRL(p.valor_parcela)}</span>
+        </div>`).join('');
+    }
+
+    // Últimas vendas
+    const { data: ultsVendas } = await db.from('vendas')
+      .select('data_venda, valor_total, tipo_metal, clientes(nome)')
+      .eq('owner_id', uid).is('deleted_at', null)
+      .order('created_at', { ascending: false }).limit(5);
+
+    const uv = document.getElementById('ultimas-vendas');
+    if (!ultsVendas?.length) {
+      uv.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:8px">Nenhuma venda registrada.</div>';
+    } else {
+      uv.innerHTML = `<table style="width:100%"><thead><tr>
+        <th>Data</th><th>Cliente</th><th>Metal</th><th>Total</th>
+      </tr></thead><tbody>${ultsVendas.map(v => `<tr>
+        <td>${fDate(v.data_venda)}</td>
+        <td>${v.clientes?.nome || '–'}</td>
+        <td><span class="badge badge-gold">${capitalize(v.tipo_metal)}</span></td>
+        <td style="color:var(--green);font-weight:600">${fBRL(v.valor_total)}</td>
+      </tr>`).join('')}</tbody></table>`;
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// ============================================================
+// CLIENTES
+// ============================================================
+let allClientes = [];
+
+async function loadClientes() {
+  const { data, error } = await db.from('clientes')
+    .select('*').eq('owner_id', currentUser.id)
+    .is('deleted_at', null).order('nome');
+  if (error) { showToast('Erro ao carregar clientes', 'error'); return; }
+  allClientes = data || [];
+  clientesCache = data || [];
+  renderClientes(allClientes);
+}
+
+function renderClientes(list) {
+  const tbody = document.getElementById('tbody-clientes');
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="table-empty">Nenhum cliente cadastrado.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(c => `
+    <tr>
+      <td><strong>${c.nome}</strong></td>
+      <td>${c.telefone || '–'}</td>
+      <td>${c.cpf_rg || '–'}</td>
+      <td>${c.cidade || '–'}</td>
+      <td>${statusBadge(c.status)}</td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-secondary btn-sm" onclick="editarCliente('${c.id}')">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="excluirCliente('${c.id}','${c.nome.replace(/'/g,"\\'")}')">🗑️</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function filterClientes() {
+  const q = document.getElementById('search-clientes').value.toLowerCase();
+  const st = document.getElementById('filter-status-cliente').value;
+  let list = allClientes;
+  if (q) list = list.filter(c => c.nome.toLowerCase().includes(q) || (c.telefone||'').includes(q) || (c.cpf_rg||'').toLowerCase().includes(q));
+  if (st) list = list.filter(c => c.status === st);
+  renderClientes(list);
+}
+
+async function salvarCliente() {
+  const id = document.getElementById('cliente-id').value;
+  const nome = document.getElementById('cli-nome').value.trim();
+  if (!nome) { showToast('Nome é obrigatório', 'warning'); return; }
+
+  const payload = {
+    owner_id: currentUser.id,
+    nome,
+    telefone: document.getElementById('cli-telefone').value,
+    cpf_rg: document.getElementById('cli-cpf').value,
+    endereco: document.getElementById('cli-endereco').value,
+    numero: document.getElementById('cli-numero').value,
+    bairro: document.getElementById('cli-bairro').value,
+    cidade: document.getElementById('cli-cidade').value,
+    estado: document.getElementById('cli-estado').value,
+    cep: document.getElementById('cli-cep').value,
+    observacoes: document.getElementById('cli-obs').value,
+    status: document.getElementById('cli-status').value,
+    updated_by: currentUser.id
+  };
+
+  let error;
+  if (id) {
+    ({ error } = await db.from('clientes').update(payload).eq('id', id).eq('owner_id', currentUser.id));
+  } else {
+    payload.created_by = currentUser.id;
+    ({ error } = await db.from('clientes').insert(payload));
+  }
+
+  if (error) { showToast('Erro ao salvar cliente: ' + error.message, 'error'); return; }
+  showToast(id ? 'Cliente atualizado!' : 'Cliente cadastrado!', 'success');
+  closeModal('modal-cliente');
+  loadClientes();
+  resetFormCliente();
+}
+
+function resetFormCliente() {
+  ['cliente-id','cli-nome','cli-telefone','cli-cpf','cli-endereco','cli-numero','cli-bairro','cli-cidade','cli-estado','cli-cep','cli-obs'].forEach(f => {
+    const el = document.getElementById(f);
+    if (el) el.value = '';
+  });
+  document.getElementById('cli-status').value = 'ativo';
+  document.getElementById('modal-cliente-title').textContent = 'Novo Cliente';
+}
+
+function editarCliente(id) {
+  const c = allClientes.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('cliente-id').value = c.id;
+  document.getElementById('cli-nome').value = c.nome || '';
+  document.getElementById('cli-telefone').value = c.telefone || '';
+  document.getElementById('cli-cpf').value = c.cpf_rg || '';
+  document.getElementById('cli-endereco').value = c.endereco || '';
+  document.getElementById('cli-numero').value = c.numero || '';
+  document.getElementById('cli-bairro').value = c.bairro || '';
+  document.getElementById('cli-cidade').value = c.cidade || '';
+  document.getElementById('cli-estado').value = c.estado || '';
+  document.getElementById('cli-cep').value = c.cep || '';
+  document.getElementById('cli-obs').value = c.observacoes || '';
+  document.getElementById('cli-status').value = c.status || 'ativo';
+  document.getElementById('modal-cliente-title').textContent = 'Editar Cliente';
+  openModal('modal-cliente');
+}
+
+function excluirCliente(id, nome) {
+  showConfirm('Excluir Cliente', `Deseja excluir "${nome}"? Esta ação não pode ser desfeita.`, '🗑️', async () => {
+    const { error } = await db.from('clientes').update({ deleted_at: new Date().toISOString() }).eq('id', id).eq('owner_id', currentUser.id);
+    if (error) { showToast('Erro ao excluir', 'error'); return; }
+    showToast('Cliente excluído', 'success');
+    loadClientes();
+  });
+}
+
+async function loadClientesSelect() {
+  if (!clientesCache.length) {
+    const { data } = await db.from('clientes').select('id,nome').eq('owner_id', currentUser.id)
+      .eq('status','ativo').is('deleted_at', null).order('nome');
+    clientesCache = data || [];
+  }
+  const opts = '<option value="">Selecione o cliente...</option>' + clientesCache.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+  const sels = ['vnd-cliente','emp-cliente'];
+  sels.forEach(s => { const el = document.getElementById(s); if (el) el.innerHTML = opts; });
+}
+
+// ============================================================
+// COMPRAS
+// ============================================================
+async function loadCompras() {
+  let q = db.from('compras_metal').select('*').eq('owner_id', currentUser.id).is('deleted_at', null).order('data_compra', { ascending: false });
+  const filtro = document.getElementById('filter-metal-compra')?.value;
+  if (filtro) q = q.eq('tipo_metal', filtro);
+  const { data } = await q;
+  const tbody = document.getElementById('tbody-compras');
+  if (!data?.length) { tbody.innerHTML = '<tr><td colspan="7" class="table-empty">Nenhuma compra registrada.</td></tr>'; return; }
+  tbody.innerHTML = data.map(c => `
+    <tr>
+      <td>${fDate(c.data_compra)}</td>
+      <td>${c.fornecedor || '–'}</td>
+      <td><span class="badge badge-gold">${capitalize(c.tipo_metal)}</span></td>
+      <td>${fGrama(c.peso_gramas)}</td>
+      <td>${fBRL(c.valor_grama)}/g</td>
+      <td style="color:var(--gold);font-weight:700">${fBRL(c.valor_total)}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="excluirCompra('${c.id}')">🗑️</button></td>
+    </tr>`).join('');
+}
+
+function calcularCompra(alterado) {
+  const peso = parseFloat(document.getElementById('cmp-peso').value) || 0;
+  const vgrama = parseFloat(document.getElementById('cmp-vgrama').value) || 0;
+  const total = parseFloat(document.getElementById('cmp-total').value) || 0;
+
+  if (alterado === 'total' && peso > 0 && total > 0) {
+    document.getElementById('cmp-vgrama').value = (total / peso).toFixed(4);
+  } else if (peso > 0 && vgrama > 0) {
+    document.getElementById('cmp-total').value = (peso * vgrama).toFixed(2);
+  }
+}
+
+async function salvarCompra() {
+  const tipo = document.getElementById('cmp-tipo').value;
+  const peso = parseFloat(document.getElementById('cmp-peso').value);
+  const vgrama = parseFloat(document.getElementById('cmp-vgrama').value);
+  const total = parseFloat(document.getElementById('cmp-total').value);
+
+  if (!tipo) { showToast('Selecione o tipo de metal', 'warning'); return; }
+  if (!peso || peso <= 0) { showToast('Peso inválido', 'warning'); return; }
+  if (!vgrama || vgrama <= 0) { showToast('Valor da grama inválido', 'warning'); return; }
+  if (!total || total <= 0) { showToast('Valor total inválido', 'warning'); return; }
+
+  const { error } = await db.from('compras_metal').insert({
+    owner_id: currentUser.id,
+    data_compra: document.getElementById('cmp-data').value,
+    fornecedor: document.getElementById('cmp-fornecedor').value,
+    tipo_metal: tipo,
+    peso_gramas: peso,
+    valor_grama: vgrama,
+    valor_total: total,
+    observacoes: document.getElementById('cmp-obs').value,
+    created_by: currentUser.id
+  });
+
+  if (error) { showToast('Erro ao registrar compra: ' + error.message, 'error'); return; }
+
+  await atualizarEstoqueCompra(tipo, peso, vgrama, total);
+  showToast('Compra registrada e estoque atualizado!', 'success');
+  closeModal('modal-compra');
+  loadCompras();
+  ['cmp-tipo','cmp-fornecedor','cmp-peso','cmp-vgrama','cmp-total','cmp-obs'].forEach(f => { const el = document.getElementById(f); if (el) el.value = ''; });
+}
+
+async function atualizarEstoqueCompra(tipo, peso, vgrama, total) {
+  const { data: est } = await db.from('estoque_metal')
+    .select('*').eq('owner_id', currentUser.id).eq('tipo_metal', tipo).single();
+
+  if (est) {
+    const novaQtd = Number(est.quantidade_gramas) + peso;
+    const novoInvestido = Number(est.total_investido) + total;
+    const novoTotalComprado = Number(est.total_comprado_gramas) + peso;
+    const novoCustoMedio = novoInvestido / novaQtd;
+
+    await db.from('estoque_metal').update({
+      quantidade_gramas: novaQtd,
+      custo_medio_grama: novoCustoMedio,
+      total_comprado_gramas: novoTotalComprado,
+      total_investido: novoInvestido
+    }).eq('id', est.id);
+  } else {
+    await db.from('estoque_metal').insert({
+      owner_id: currentUser.id,
+      tipo_metal: tipo,
+      quantidade_gramas: peso,
+      custo_medio_grama: vgrama,
+      total_comprado_gramas: peso,
+      total_investido: total
+    });
+  }
+
+  await db.from('movimentacoes_estoque').insert({
+    owner_id: currentUser.id,
+    tipo_metal: tipo,
+    tipo_movimentacao: 'entrada',
+    peso_gramas: peso,
+    valor_grama: vgrama,
+    valor_total: total,
+    origem: 'compra',
+    usuario_id: currentUser.id,
+    created_by: currentUser.id
+  });
+
+  estoqueCache = {};
+}
+
+function excluirCompra(id) {
+  showConfirm('Excluir Compra', 'Deseja excluir este registro? O estoque não será revertido automaticamente.', '🗑️', async () => {
+    await db.from('compras_metal').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+    showToast('Compra excluída', 'success');
+    loadCompras();
+  });
+}
+
+// ============================================================
+// ESTOQUE
+// ============================================================
+async function loadEstoque() {
+  const { data } = await db.from('estoque_metal').select('*').eq('owner_id', currentUser.id);
+  const container = document.getElementById('estoque-cards');
+  if (!data?.length) {
+    container.innerHTML = '<div style="color:var(--text-muted);padding:20px">Nenhum metal em estoque.</div>';
+    return;
+  }
+  container.innerHTML = data.map(e => `
+    <div class="estoque-card">
+      <div class="estoque-metal-icon">${e.tipo_metal === 'ouro' ? '🥇' : e.tipo_metal === 'prata' ? '🥈' : '🔵'}</div>
+      <div class="estoque-info">
+        <p style="text-transform:uppercase;letter-spacing:2px;font-size:11px;color:var(--text-muted)">${e.tipo_metal}</p>
+        <h3>${fGrama(e.quantidade_gramas)}</h3>
+        <div class="estoque-stats">
+          <div class="estoque-stat"><div class="s-label">Custo Médio</div><div class="s-value">${fBRL(e.custo_medio_grama)}/g</div></div>
+          <div class="estoque-stat"><div class="s-label">Investido</div><div class="s-value" style="color:var(--amber)">${fBRL(e.total_investido)}</div></div>
+          <div class="estoque-stat"><div class="s-label">Total Comprado</div><div class="s-value">${fGrama(e.total_comprado_gramas)}</div></div>
+          <div class="estoque-stat"><div class="s-label">Total Vendido</div><div class="s-value">${fGrama(e.total_vendido_gramas)}</div></div>
+        </div>
+      </div>
+    </div>`).join('');
+
+  estoqueCache = {};
+  data.forEach(e => { estoqueCache[e.tipo_metal] = e; });
+}
+
+async function loadMovimentacoes() {
+  let q = db.from('movimentacoes_estoque').select('*').eq('owner_id', currentUser.id).order('created_at', { ascending: false }).limit(50);
+  const filtro = document.getElementById('filter-metal-mov')?.value;
+  if (filtro) q = q.eq('tipo_metal', filtro);
+  const { data } = await q;
+  const tbody = document.getElementById('tbody-movimentacoes');
+  if (!data?.length) { tbody.innerHTML = '<tr><td colspan="8" class="table-empty">Sem movimentações.</td></tr>'; return; }
+  tbody.innerHTML = data.map(m => `
+    <tr>
+      <td>${fDate(m.created_at?.split('T')[0])}</td>
+      <td><span class="badge badge-gold">${capitalize(m.tipo_metal)}</span></td>
+      <td><span class="badge ${m.tipo_movimentacao === 'entrada' ? 'badge-green' : m.tipo_movimentacao === 'saida' ? 'badge-red' : 'badge-blue'}">${m.tipo_movimentacao === 'entrada' ? '↑ Entrada' : m.tipo_movimentacao === 'saida' ? '↓ Saída' : '⚡ Ajuste'}</span></td>
+      <td>${fGrama(m.peso_gramas)}</td>
+      <td>${m.valor_grama ? fBRL(m.valor_grama)+'/g' : '–'}</td>
+      <td>${m.valor_total ? fBRL(m.valor_total) : '–'}</td>
+      <td><span class="badge badge-gray">${capitalize(m.origem?.replace('_',' '))}</span></td>
+      <td style="color:var(--text-muted);font-size:12px">${m.observacao || '–'}</td>
+    </tr>`).join('');
+}
+
+async function getEstoque(tipo) {
+  if (estoqueCache[tipo]) return estoqueCache[tipo];
+  const { data } = await db.from('estoque_metal').select('*').eq('owner_id', currentUser.id).eq('tipo_metal', tipo).single();
+  if (data) estoqueCache[tipo] = data;
+  return data;
+}
+
+// ============================================================
+// VENDAS
+// ============================================================
+async function updateEstoqueInfo() {
+  const tipo = document.getElementById('vnd-tipo').value;
+  const el = document.getElementById('vnd-estoque-info');
+  if (!tipo) { el.value = ''; return; }
+  const est = await getEstoque(tipo);
+  if (est) {
+    el.value = `${fGrama(est.quantidade_gramas)} disponível (custo médio: ${fBRL(est.custo_medio_grama)}/g)`;
+  } else {
+    el.value = 'Sem estoque para este metal';
+  }
+  calcularVenda();
+}
+
+function calcularVenda(alterado) {
+  const peso = parseFloat(document.getElementById('vnd-peso').value) || 0;
+  const vgrama = parseFloat(document.getElementById('vnd-vgrama').value) || 0;
+  const total = parseFloat(document.getElementById('vnd-total').value) || 0;
+
+  let calcTotal = 0;
+  let calcVgrama = vgrama;
+
+  if (alterado === 'total' && peso > 0 && total > 0) {
+    calcVgrama = total / peso;
+    calcTotal = total;
+    document.getElementById('vnd-vgrama').value = calcVgrama.toFixed(4);
+  } else if (peso > 0 && vgrama > 0) {
+    calcTotal = peso * vgrama;
+    document.getElementById('vnd-total').value = calcTotal.toFixed(2);
+  }
+
+  const tipo = document.getElementById('vnd-tipo').value;
+  const est = estoqueCache[tipo];
+  if (est && calcTotal > 0) {
+    const custo = peso * Number(est.custo_medio_grama);
+    const lucro = calcTotal - custo;
+    const margem = calcTotal > 0 ? (lucro / calcTotal * 100) : 0;
+    document.getElementById('vnd-custo').textContent = fBRL(custo);
+    document.getElementById('vnd-lucro').textContent = fBRL(lucro);
+    document.getElementById('vnd-margem').textContent = fPct(margem);
+  }
+}
+
+function toggleParcelas() {
+  const tipo = document.getElementById('vnd-tipo-pag').value;
+  document.getElementById('grupo-parcelas').style.display = tipo === 'parcelado' ? 'flex' : 'none';
+}
+
+async function loadVendas() {
+  let q = db.from('vendas').select('*, clientes(nome)').eq('owner_id', currentUser.id).is('deleted_at', null).order('data_venda', { ascending: false });
+  const filtro = document.getElementById('filter-metal-venda')?.value;
+  if (filtro) q = q.eq('tipo_metal', filtro);
+  const { data } = await q;
+  const tbody = document.getElementById('tbody-vendas');
+  if (!data?.length) { tbody.innerHTML = '<tr><td colspan="9" class="table-empty">Nenhuma venda registrada.</td></tr>'; return; }
+  tbody.innerHTML = data.map(v => `
+    <tr>
+      <td>${fDate(v.data_venda)}</td>
+      <td><strong>${v.clientes?.nome || '–'}</strong></td>
+      <td><span class="badge badge-gold">${capitalize(v.tipo_metal)}</span></td>
+      <td>${fGrama(v.peso_gramas)}</td>
+      <td>${fBRL(v.valor_grama)}/g</td>
+      <td style="color:var(--gold);font-weight:700">${fBRL(v.valor_total)}</td>
+      <td style="color:var(--green);font-weight:600">${fBRL(v.lucro_bruto)}</td>
+      <td>${statusBadge(v.status)}</td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-secondary btn-sm" onclick="gerarComprovanteVenda('${v.id}')" title="Comprovante">📋</button>
+          <button class="btn btn-danger btn-sm" onclick="cancelarVenda('${v.id}')">🗑️</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+async function salvarVenda() {
+  const cliente_id = document.getElementById('vnd-cliente').value;
+  const tipo = document.getElementById('vnd-tipo').value;
+  const peso = parseFloat(document.getElementById('vnd-peso').value);
+  const vgrama = parseFloat(document.getElementById('vnd-vgrama').value);
+  const total = parseFloat(document.getElementById('vnd-total').value);
+
+  if (!cliente_id) { showToast('Selecione um cliente', 'warning'); return; }
+  if (!tipo) { showToast('Selecione o tipo de metal', 'warning'); return; }
+  if (!peso || peso <= 0) { showToast('Peso inválido', 'warning'); return; }
+  if (!vgrama || vgrama <= 0) { showToast('Valor da grama inválido', 'warning'); return; }
+  if (!total || total <= 0) { showToast('Valor total inválido', 'warning'); return; }
+
+  const est = await getEstoque(tipo);
+  if (!est || Number(est.quantidade_gramas) < peso) {
+    showToast(`Estoque insuficiente! Disponível: ${fGrama(est?.quantidade_gramas || 0)}`, 'error'); return;
+  }
+
+  const custoMedio = Number(est.custo_medio_grama);
+  const custoTotal = peso * custoMedio;
+  const lucro = total - custoTotal;
+  const margem = total > 0 ? (lucro / total * 100) : 0;
+  const tipoPag = document.getElementById('vnd-tipo-pag').value;
+  const nParcelas = tipoPag === 'avista' ? 1 : parseInt(document.getElementById('vnd-parcelas').value) || 1;
+  const vencimento = document.getElementById('vnd-vencimento').value;
+
+  const { data: venda, error } = await db.from('vendas').insert({
+    owner_id: currentUser.id,
+    cliente_id,
+    data_venda: document.getElementById('vnd-data').value,
+    tipo_metal: tipo,
+    descricao_produto: document.getElementById('vnd-descricao').value,
+    peso_gramas: peso,
+    valor_grama: vgrama,
+    valor_total: total,
+    custo_medio_grama: custoMedio,
+    custo_total: custoTotal,
+    lucro_bruto: lucro,
+    margem_percentual: margem,
+    forma_pagamento: document.getElementById('vnd-forma').value,
+    tipo_pagamento: tipoPag,
+    quantidade_parcelas: nParcelas,
+    data_primeiro_vencimento: vencimento,
+    observacoes: document.getElementById('vnd-obs').value,
+    created_by: currentUser.id
+  }).select().single();
+
+  if (error) { showToast('Erro ao registrar venda: ' + error.message, 'error'); return; }
+
+  await gerarParcelasVenda(venda, nParcelas, total, vencimento, cliente_id);
+  await atualizarEstoqueVenda(tipo, peso, total);
+
+  showToast('Venda registrada com sucesso!', 'success');
+  closeModal('modal-venda');
+  loadVendas();
+  ['vnd-descricao','vnd-peso','vnd-vgrama','vnd-total','vnd-obs'].forEach(f => { const el = document.getElementById(f); if (el) el.value = ''; });
+  document.getElementById('vnd-custo').textContent = '–';
+  document.getElementById('vnd-lucro').textContent = '–';
+  document.getElementById('vnd-margem').textContent = '–';
+}
+
+async function gerarParcelasVenda(venda, n, total, primeiroVenc, cliente_id) {
+  const parcelas = [];
+  const valorBase = Math.floor((total / n) * 100) / 100;
+  let soma = 0;
+  for (let i = 1; i <= n; i++) {
+    const valor = i === n ? Math.round((total - soma) * 100) / 100 : valorBase;
+    soma += valor;
+    const venc = new Date(primeiroVenc);
+    venc.setMonth(venc.getMonth() + (i - 1));
+    parcelas.push({
+      owner_id: currentUser.id,
+      venda_id: venda.id,
+      cliente_id,
+      numero_parcela: i,
+      valor_parcela: valor,
+      vencimento: venc.toISOString().split('T')[0],
+      status: 'em_aberto',
+      created_by: currentUser.id
+    });
+  }
+  await db.from('parcelas_venda').insert(parcelas);
+}
+
+async function atualizarEstoqueVenda(tipo, peso, totalVenda) {
+  const est = estoqueCache[tipo];
+  if (!est) return;
+  const novaQtd = Number(est.quantidade_gramas) - peso;
+  const novoTotalVendido = Number(est.total_vendido_gramas) + peso;
+  const novoTotalVendidoValor = Number(est.total_vendido_valor) + totalVenda;
+
+  await db.from('estoque_metal').update({
+    quantidade_gramas: Math.max(0, novaQtd),
+    total_vendido_gramas: novoTotalVendido,
+    total_vendido_valor: novoTotalVendidoValor
+  }).eq('owner_id', currentUser.id).eq('tipo_metal', tipo);
+
+  await db.from('movimentacoes_estoque').insert({
+    owner_id: currentUser.id,
+    tipo_metal: tipo,
+    tipo_movimentacao: 'saida',
+    peso_gramas: peso,
+    valor_grama: totalVenda / peso,
+    valor_total: totalVenda,
+    origem: 'venda',
+    usuario_id: currentUser.id,
+    created_by: currentUser.id
+  });
+
+  estoqueCache = {};
+}
+
+function cancelarVenda(id) {
+  showConfirm('Cancelar Venda', 'Deseja marcar esta venda como cancelada?', '⚠️', async () => {
+    await db.from('vendas').update({ status: 'cancelado', deleted_at: new Date().toISOString() }).eq('id', id);
+    showToast('Venda cancelada', 'success');
+    loadVendas();
+  });
+}
+
+// ============================================================
+// COMPROVANTE DE VENDA
+// ============================================================
+async function gerarComprovanteVenda(id) {
+  const { data: v } = await db.from('vendas').select('*, clientes(nome, telefone)').eq('id', id).single();
+  if (!v) return;
+  const parcelas = v.tipo_pagamento === 'avista' ? '1x' : `${v.quantidade_parcelas}x de ${fBRL(v.valor_total / v.quantidade_parcelas)}`;
+  let txt;
+  if (v.tipo_pagamento === 'avista') {
+    txt = `Olá *${v.clientes?.nome}*!\n\n━━━━━━━━━━━━━━━━━━━━━━\n\n📦 *COMPROVANTE DE VENDA*\n\n📋 *Produto:* ${v.descricao_produto || capitalize(v.tipo_metal)}\n⚖️ *Metal:* ${capitalize(v.tipo_metal)}\n⚖️ *Peso:* ${fGrama(v.peso_gramas)}\n💰 *Valor da grama:* ${fBRL(v.valor_grama)}\n💵 *Valor Total:* ${fBRL(v.valor_total)}\n📊 *Pagamento:* À vista\n🗓️ *Vencimento:* ${fDate(v.data_primeiro_vencimento)}\n\n━━━━━━━━━━━━━━━━━━━━━━\nDQ Metais`;
+  } else {
+    txt = `Olá *${v.clientes?.nome}*!\n\n━━━━━━━━━━━━━━━━━━━━━━\n\n📦 *COMPROVANTE DE VENDA*\n\n📋 *Produto:* ${v.descricao_produto || capitalize(v.tipo_metal)}\n⚖️ *Metal:* ${capitalize(v.tipo_metal)}\n⚖️ *Peso:* ${fGrama(v.peso_gramas)}\n💰 *Valor da grama:* ${fBRL(v.valor_grama)}\n💵 *Valor Total:* ${fBRL(v.valor_total)}\n📊 *Parcelas:* ${parcelas}\n🗓️ *Primeiro Vencimento:* ${fDate(v.data_primeiro_vencimento)}\n\n━━━━━━━━━━━━━━━━━━━━━━\nDQ Metais`;
+  }
+  currentComprovanteTexto = txt;
+  document.getElementById('comprovante-texto').textContent = txt;
+  openModal('modal-comprovante');
+}
+
+function copiarComprovante() {
+  navigator.clipboard.writeText(currentComprovanteTexto).then(() => showToast('Copiado para a área de transferência!', 'success'));
+}
+
+function gerarPDFComprovante() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFont('helvetica');
+  doc.setFontSize(12);
+  const linhas = currentComprovanteTexto.replace(/\*/g, '').split('\n');
+  let y = 20;
+  linhas.forEach(l => {
+    doc.text(l, 20, y);
+    y += 8;
+  });
+  doc.save('comprovante-dqmetais.pdf');
+}
+
+// ============================================================
+// PARCELAS / RECEBIMENTOS
+// ============================================================
+async function loadParcelas() {
+  let q = db.from('parcelas_venda')
+    .select('*, clientes(nome, telefone), vendas(descricao_produto, tipo_metal)')
+    .eq('owner_id', currentUser.id).is('deleted_at', null)
+    .order('vencimento');
+  const filtro = document.getElementById('filter-status-parcela')?.value;
+  if (filtro) q = q.eq('status', filtro);
+  const { data } = await q;
+
+  const emAberto = data?.filter(p => ['em_aberto','vencendo'].includes(p.status)).reduce((s,p) => s+Number(p.valor_parcela),0) || 0;
+  const vencidas = data?.filter(p => p.status === 'vencida').reduce((s,p) => s+Number(p.valor_parcela),0) || 0;
+  const pagas = data?.filter(p => p.status === 'paga').reduce((s,p) => s+Number(p.valor_pago || p.valor_parcela),0) || 0;
+  const total = data?.filter(p => p.status !== 'paga').reduce((s,p) => s+Number(p.valor_parcela),0) || 0;
+
+  document.getElementById('r-em-aberto').textContent = fBRL(emAberto);
+  document.getElementById('r-vencidas').textContent = fBRL(vencidas);
+  document.getElementById('r-pagas').textContent = fBRL(pagas);
+  document.getElementById('r-total').textContent = fBRL(total);
+
+  const tbody = document.getElementById('tbody-parcelas');
+  if (!data?.length) { tbody.innerHTML = '<tr><td colspan="7" class="table-empty">Nenhuma parcela encontrada.</td></tr>'; return; }
+
+  tbody.innerHTML = data.map(p => {
+    const atraso = diasAtraso(p.vencimento);
+    const atrasoBadge = p.status === 'vencida' && atraso > 0 ? `<span style="color:var(--red);font-size:11px"> (${atraso}d atraso)</span>` : '';
+    return `<tr>
+      <td><strong>${p.clientes?.nome || '–'}</strong></td>
+      <td style="color:var(--text-secondary);font-size:12px">${p.vendas?.descricao_produto || capitalize(p.vendas?.tipo_metal) || '–'}</td>
+      <td>${p.numero_parcela}ª parcela</td>
+      <td style="font-weight:700">${fBRL(p.valor_parcela)}</td>
+      <td>${fDate(p.vencimento)}${atrasoBadge}</td>
+      <td>${statusBadge(p.status)}</td>
+      <td>
+        <div style="display:flex;gap:6px">
+          ${p.status !== 'paga' ? `<button class="btn btn-success btn-sm" onclick="abrirPagamento('${p.id}','parcela','${p.valor_parcela}')">✅ Pagar</button>` : ''}
+          <button class="btn btn-secondary btn-sm" onclick="gerarMsgCobranca('${p.id}','parcela')" title="Mensagem">📱</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filterRecebimentos() {
+  loadParcelas();
+}
+
+// ============================================================
+// EMPRÉSTIMOS
+// ============================================================
+function calcularEmprestimo() {
+  const valor = parseFloat(document.getElementById('emp-valor').value) || 0;
+  const jurosMensal = parseFloat(document.getElementById('emp-juros').value) || 0;
+  const dataIni = document.getElementById('emp-data-ini').value;
+  const dataFim = document.getElementById('emp-data-fim').value;
+
+  if (!dataIni || !dataFim || !valor || !jurosMensal) return;
+
+  const d1 = new Date(dataIni);
+  const d2 = new Date(dataFim);
+  if (d2 <= d1) { showToast('Data final deve ser maior que a inicial', 'warning'); return; }
+
+  const dias = Math.floor((d2 - d1) / 86400000);
+  const jDiario = jurosMensal / 30;
+  const pctTotal = jDiario * dias;
+  const vJuros = valor * pctTotal / 100;
+  const total = valor + vJuros;
+
+  document.getElementById('c-jdiario').textContent = fPct(jDiario) + ' ao dia';
+  document.getElementById('c-dias').textContent = dias + ' dias';
+  document.getElementById('c-ptotal').textContent = fPct(pctTotal);
+  document.getElementById('c-vjuros').textContent = fBRL(vJuros);
+  document.getElementById('c-total').textContent = fBRL(total);
+}
+
+async function loadEmprestimos() {
+  let q = db.from('emprestimos').select('*, clientes(nome)')
+    .eq('owner_id', currentUser.id).is('deleted_at', null).order('data_prevista_pagamento');
+  const filtro = document.getElementById('filter-status-emp')?.value;
+  if (filtro) q = q.eq('status', filtro);
+  const { data } = await q;
+
+  const abertos = data?.filter(e => !['pago','renegociado'].includes(e.status)) || [];
+  document.getElementById('e-capital').textContent = fBRL(abertos.reduce((s,e) => s+Number(e.valor_emprestado),0));
+  document.getElementById('e-juros').textContent = fBRL(abertos.reduce((s,e) => s+Number(e.valor_juros),0));
+  document.getElementById('e-vencidos').textContent = data?.filter(e => e.status === 'vencido').length || 0;
+
+  const { data: pagos } = await db.from('emprestimos').select('valor_juros').eq('owner_id', currentUser.id).eq('status','pago');
+  document.getElementById('e-juros-rec').textContent = fBRL(pagos?.reduce((s,e) => s+Number(e.valor_juros),0) || 0);
+
+  const tbody = document.getElementById('tbody-emprestimos');
+  if (!data?.length) { tbody.innerHTML = '<tr><td colspan="8" class="table-empty">Nenhum empréstimo.</td></tr>'; return; }
+
+  tbody.innerHTML = data.map(e => {
+    const atraso = diasAtraso(e.data_prevista_pagamento);
+    const atrasoBadge = e.status === 'vencido' && atraso > 0 ? `<span style="color:var(--red);font-size:11px"> (${atraso}d)</span>` : '';
+    return `<tr>
+      <td><strong>${e.clientes?.nome || '–'}</strong></td>
+      <td style="color:var(--amber);font-weight:700">${fBRL(e.valor_emprestado)}</td>
+      <td>${fPct(e.juros_mensal)}/mês</td>
+      <td>${e.dias} dias</td>
+      <td style="color:var(--gold);font-weight:700">${fBRL(e.valor_total_receber)}</td>
+      <td>${fDate(e.data_prevista_pagamento)}${atrasoBadge}</td>
+      <td>${statusBadge(e.status)}</td>
+      <td>
+        <div style="display:flex;gap:6px">
+          ${!['pago','renegociado'].includes(e.status) ? `<button class="btn btn-success btn-sm" onclick="abrirPagamento('${e.id}','emprestimo','${e.valor_total_receber}')">✅ Pagar</button>` : ''}
+          <button class="btn btn-secondary btn-sm" onclick="gerarComprovanteEmprestimo('${e.id}')" title="Comprovante">📋</button>
+          <button class="btn btn-secondary btn-sm" onclick="gerarMsgCobranca('${e.id}','emprestimo')" title="Cobrar">📱</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function salvarEmprestimo() {
+  const cliente_id = document.getElementById('emp-cliente').value;
+  const valor = parseFloat(document.getElementById('emp-valor').value);
+  const jurosMensal = parseFloat(document.getElementById('emp-juros').value);
+  const dataIni = document.getElementById('emp-data-ini').value;
+  const dataFim = document.getElementById('emp-data-fim').value;
+
+  if (!cliente_id) { showToast('Selecione um cliente', 'warning'); return; }
+  if (!valor || valor <= 0) { showToast('Valor inválido', 'warning'); return; }
+  if (jurosMensal < 0) { showToast('Juros não pode ser negativo', 'warning'); return; }
+  if (!dataIni || !dataFim) { showToast('Preencha as datas', 'warning'); return; }
+  if (new Date(dataFim) <= new Date(dataIni)) { showToast('Data final deve ser maior que a inicial', 'warning'); return; }
+
+  const dias = Math.floor((new Date(dataFim) - new Date(dataIni)) / 86400000);
+  const jDiario = jurosMensal / 30;
+  const pctTotal = jDiario * dias;
+  const vJuros = valor * pctTotal / 100;
+  const total = valor + vJuros;
+
+  const { error } = await db.from('emprestimos').insert({
+    owner_id: currentUser.id,
+    cliente_id,
+    valor_emprestado: valor,
+    data_inicial: dataIni,
+    data_prevista_pagamento: dataFim,
+    juros_mensal: jurosMensal,
+    juros_diario: jDiario,
+    dias,
+    percentual_total: pctTotal,
+    valor_juros: vJuros,
+    valor_total_receber: total,
+    observacoes: document.getElementById('emp-obs').value,
+    created_by: currentUser.id
+  });
+
+  if (error) { showToast('Erro ao registrar empréstimo: ' + error.message, 'error'); return; }
+  showToast('Empréstimo registrado!', 'success');
+  closeModal('modal-emprestimo');
+  loadEmprestimos();
+}
+
+// ============================================================
+// COMPROVANTE EMPRÉSTIMO
+// ============================================================
+async function gerarComprovanteEmprestimo(id) {
+  const { data: e } = await db.from('emprestimos').select('*, clientes(nome)').eq('id', id).single();
+  if (!e) return;
+  const txt = `Olá *${e.clientes?.nome}*!\n\n━━━━━━━━━━━━━━━━━━━━━━\n\n💰 *COMPROVANTE DE EMPRÉSTIMO*\n\n📋 *Valor Emprestado:* ${fBRL(e.valor_emprestado)}\n📅 *Data Inicial:* ${fDate(e.data_inicial)}\n🗓️ *Data de Pagamento:* ${fDate(e.data_prevista_pagamento)}\n📊 *Juros Mensal:* ${fPct(e.juros_mensal)}\n📈 *Dias:* ${e.dias} dias\n💵 *Valor dos Juros:* ${fBRL(e.valor_juros)}\n💰 *Total a Pagar:* ${fBRL(e.valor_total_receber)}\n\n━━━━━━━━━━━━━━━━━━━━━━\nDQ Metais`;
+  currentComprovanteTexto = txt;
+  document.getElementById('comprovante-texto').textContent = txt;
+  openModal('modal-comprovante');
+}
+
+// ============================================================
+// MENSAGEM DE COBRANÇA
+// ============================================================
+async function gerarMsgCobranca(id, tipo) {
+  let txt = '';
+  const hoje = new Date().toISOString().split('T')[0];
+
+  if (tipo === 'parcela') {
+    const { data: p } = await db.from('parcelas_venda').select('*, clientes(nome), vendas(descricao_produto, tipo_metal)').eq('id', id).single();
+    if (!p) return;
+    const descricao = p.vendas?.descricao_produto || capitalize(p.vendas?.tipo_metal || 'venda');
+    const status = p.vencimento < hoje ? 'vencido' : p.vencimento === hoje ? 'hoje' : 'amanha';
+    if (status === 'amanha') {
+      txt = `Olá *${p.clientes?.nome}*!\n\nPassando para lembrar que amanhã vence o pagamento referente a:\n\n📋 *Descrição:* ${descricao}\n💵 *Valor:* ${fBRL(p.valor_parcela)}\n🗓️ *Vencimento:* ${fDate(p.vencimento)}\n\nQualquer dúvida, fico à disposição.\n\nDQ Metais`;
+    } else if (status === 'hoje') {
+      txt = `Olá *${p.clientes?.nome}*!\n\nHoje vence o pagamento referente a:\n\n📋 *Descrição:* ${descricao}\n💵 *Valor:* ${fBRL(p.valor_parcela)}\n🗓️ *Vencimento:* ${fDate(p.vencimento)}\n\nSe puder me confirmar o pagamento assim que realizar, agradeço.\n\nDQ Metais`;
+    } else {
+      txt = `Olá *${p.clientes?.nome}*!\n\nConsta em aberto o pagamento referente a:\n\n📋 *Descrição:* ${descricao}\n💵 *Valor:* ${fBRL(p.valor_parcela)}\n🗓️ *Vencimento:* ${fDate(p.vencimento)}\n\nPeço, por gentileza, que regularize ou me informe uma previsão.\n\nDQ Metais`;
+    }
+  } else {
+    const { data: e } = await db.from('emprestimos').select('*, clientes(nome)').eq('id', id).single();
+    if (!e) return;
+    const status = e.data_prevista_pagamento < hoje ? 'vencido' : e.data_prevista_pagamento === hoje ? 'hoje' : 'amanha';
+    if (status === 'amanha') {
+      txt = `Olá *${e.clientes?.nome}*!\n\nPassando para lembrar que amanhã vence o pagamento referente a:\n\n📋 *Descrição:* Empréstimo\n💵 *Valor:* ${fBRL(e.valor_total_receber)}\n🗓️ *Vencimento:* ${fDate(e.data_prevista_pagamento)}\n\nQualquer dúvida, fico à disposição.\n\nDQ Metais`;
+    } else if (status === 'hoje') {
+      txt = `Olá *${e.clientes?.nome}*!\n\nHoje vence o pagamento referente a:\n\n📋 *Descrição:* Empréstimo\n💵 *Valor:* ${fBRL(e.valor_total_receber)}\n🗓️ *Vencimento:* ${fDate(e.data_prevista_pagamento)}\n\nSe puder me confirmar o pagamento assim que realizar, agradeço.\n\nDQ Metais`;
+    } else {
+      txt = `Olá *${e.clientes?.nome}*!\n\nConsta em aberto o pagamento referente a:\n\n📋 *Descrição:* Empréstimo\n💵 *Valor:* ${fBRL(e.valor_total_receber)}\n🗓️ *Vencimento:* ${fDate(e.data_prevista_pagamento)}\n\nPeço, por gentileza, que regularize ou me informe uma previsão.\n\nDQ Metais`;
+    }
+  }
+  currentComprovanteTexto = txt;
+  document.getElementById('comprovante-texto').textContent = txt;
+  openModal('modal-comprovante');
+}
+
+// ============================================================
+// PAGAMENTOS
+// ============================================================
+function abrirPagamento(id, tipo, valor) {
+  document.getElementById('pagar-id').value = id;
+  document.getElementById('pagar-tipo').value = tipo;
+  document.getElementById('pagar-valor').value = parseFloat(valor).toFixed(2);
+  document.getElementById('pagar-data').value = new Date().toISOString().split('T')[0];
+  openModal('modal-pagar');
+}
+
+async function confirmarPagamento() {
+  const id = document.getElementById('pagar-id').value;
+  const tipo = document.getElementById('pagar-tipo').value;
+  const valorPago = parseFloat(document.getElementById('pagar-valor').value);
+  const dataPag = document.getElementById('pagar-data').value;
+  const forma = document.getElementById('pagar-forma').value;
+  const obs = document.getElementById('pagar-obs').value;
+
+  if (!valorPago || valorPago <= 0) { showToast('Valor inválido', 'warning'); return; }
+  if (!dataPag) { showToast('Data obrigatória', 'warning'); return; }
+
+  if (tipo === 'parcela') {
+    const { data: p } = await db.from('parcelas_venda').select('status').eq('id', id).single();
+    if (p?.status === 'paga') { showToast('Esta parcela já foi paga!', 'warning'); return; }
+
+    await db.from('parcelas_venda').update({
+      status: 'paga',
+      data_pagamento: dataPag,
+      valor_pago: valorPago,
+      forma_pagamento: forma,
+      observacoes: obs,
+      updated_by: currentUser.id
+    }).eq('id', id);
+  } else {
+    const { data: e } = await db.from('emprestimos').select('status').eq('id', id).single();
+    if (e?.status === 'pago') { showToast('Este empréstimo já foi pago!', 'warning'); return; }
+
+    await db.from('emprestimos').update({
+      status: 'pago',
+      data_pagamento: dataPag,
+      valor_pago: valorPago,
+      forma_pagamento: forma,
+      observacoes: obs,
+      updated_by: currentUser.id
+    }).eq('id', id);
+  }
+
+  showToast('Pagamento registrado!', 'success');
+  closeModal('modal-pagar');
+  if (tipo === 'parcela') loadParcelas();
+  else loadEmprestimos();
+  updateBadgeAlertas();
+}
+
+// ============================================================
+// ALERTAS
+// ============================================================
+async function loadAlertas() {
+  const uid = currentUser.id;
+  const hoje = new Date().toISOString().split('T')[0];
+  const amanha = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+
+  const [{ data: parcelas }, { data: emps }] = await Promise.all([
+    db.from('parcelas_venda').select('*, clientes(nome, telefone), vendas(descricao_produto, tipo_metal)')
+      .eq('owner_id', uid).is('deleted_at', null)
+      .not('status', 'in', '("paga","renegociada")').order('vencimento'),
+    db.from('emprestimos').select('*, clientes(nome, telefone)')
+      .eq('owner_id', uid).is('deleted_at', null)
+      .not('status', 'in', '("pago","renegociado")').order('data_prevista_pagamento')
+  ]);
+
+  const vencidoP = (parcelas || []).filter(p => p.vencimento < hoje);
+  const hojeP = (parcelas || []).filter(p => p.vencimento === hoje);
+  const amanhaP = (parcelas || []).filter(p => p.vencimento === amanha);
+  const vencidoE = (emps || []).filter(e => e.data_prevista_pagamento < hoje);
+  const hojeE = (emps || []).filter(e => e.data_prevista_pagamento === hoje);
+  const amanhaE = (emps || []).filter(e => e.data_prevista_pagamento === amanha);
+
+  renderAlertList('alertas-vencidos', [...vencidoP.map(p => ({...p, _tipo:'parcela', _venc:p.vencimento})), ...vencidoE.map(e => ({...e, _tipo:'emprestimo', _venc:e.data_prevista_pagamento}))], 'vencido');
+  renderAlertList('alertas-hoje', [...hojeP.map(p => ({...p, _tipo:'parcela', _venc:p.vencimento})), ...hojeE.map(e => ({...e, _tipo:'emprestimo', _venc:e.data_prevista_pagamento}))], 'hoje');
+  renderAlertList('alertas-amanha', [...amanhaP.map(p => ({...p, _tipo:'parcela', _venc:p.vencimento})), ...amanhaE.map(e => ({...e, _tipo:'emprestimo', _venc:e.data_prevista_pagamento}))], 'amanha');
+}
+
+function renderAlertList(containerId, items, tipo) {
+  const el = document.getElementById(containerId);
+  if (!items.length) {
+    el.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:8px">Nenhum item.</div>';
+    return;
+  }
+  el.innerHTML = items.map(item => {
+    const nome = item.clientes?.nome || '–';
+    const tel = item.clientes?.telefone || '';
+    const isTipo = item._tipo;
+    const valor = isTipo === 'parcela' ? item.valor_parcela : item.valor_total_receber;
+    const desc = isTipo === 'parcela' ? (item.vendas?.descricao_produto || 'Venda de ' + capitalize(item.vendas?.tipo_metal || 'metal')) : 'Empréstimo';
+    const atraso = diasAtraso(item._venc);
+    const emojiTipo = tipo === 'vencido' ? '🔴' : tipo === 'hoje' ? '🟡' : '🔔';
+    return `
+    <div class="alert-card ${tipo}">
+      <div class="alert-icon">${emojiTipo}</div>
+      <div class="alert-info">
+        <div class="alert-name">${nome}</div>
+        <div class="alert-desc">${desc}</div>
+        <div class="alert-meta">
+          <span>Valor: <strong>${fBRL(valor)}</strong></span>
+          <span>Venc: <strong>${fDate(item._venc)}</strong></span>
+          ${tipo === 'vencido' && atraso > 0 ? `<span style="color:var(--red)"><strong>${atraso} dias de atraso</strong></span>` : ''}
+          ${tel ? `<span>📞 ${tel}</span>` : ''}
+        </div>
+      </div>
+      <div class="alert-actions">
+        <button class="btn btn-success btn-sm" onclick="abrirPagamento('${item.id}','${isTipo}','${valor}')">✅ Pagar</button>
+        <button class="btn btn-secondary btn-sm" onclick="gerarMsgCobranca('${item.id}','${isTipo}')">📱 Cobrar</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function updateBadgeAlertas() {
+  const uid = currentUser.id;
+  const hoje = new Date().toISOString().split('T')[0];
+  const amanha = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+
+  const [{ count: c1 }, { count: c2 }] = await Promise.all([
+    db.from('parcelas_venda').select('id', {count:'exact'}).eq('owner_id', uid)
+      .in('status',['vencida','em_aberto','vencendo']).lte('vencimento', amanha).is('deleted_at',null),
+    db.from('emprestimos').select('id', {count:'exact'}).eq('owner_id', uid)
+      .not('status','in','("pago","renegociado")').lte('data_prevista_pagamento', amanha).is('deleted_at',null)
+  ]);
+
+  const total = (c1 || 0) + (c2 || 0);
+  document.getElementById('badge-alertas').textContent = total;
+  document.getElementById('notif-dot').style.display = total > 0 ? 'block' : 'none';
+}
+
+// ============================================================
+// LUCRO & PERFORMANCE
+// ============================================================
+let chartLucro = null, chartMetal = null;
+
+async function loadPerformance() {
+  const uid = currentUser.id;
+  const { inicio, fim } = getPeriodoDates(currentPeriodo);
+
+  const [{ data: vendas }, { data: parcelas }, { data: emps }, { data: pagosEmp }] = await Promise.all([
+    db.from('vendas').select('*').eq('owner_id', uid).is('deleted_at', null).gte('data_venda', inicio).lte('data_venda', fim),
+    db.from('parcelas_venda').select('*').eq('owner_id', uid).is('deleted_at', null).gte('vencimento', inicio).lte('vencimento', fim),
+    db.from('emprestimos').select('*').eq('owner_id', uid).is('deleted_at', null).gte('data_inicial', inicio).lte('data_inicial', fim),
+    db.from('emprestimos').select('valor_juros').eq('owner_id', uid).eq('status','pago').gte('data_pagamento', inicio).lte('data_pagamento', fim)
+  ]);
+
+  const lucroVendas = vendas?.reduce((s,v) => s+Number(v.lucro_bruto), 0) || 0;
+  const lucroOuro = vendas?.filter(v => v.tipo_metal === 'ouro').reduce((s,v) => s+Number(v.lucro_bruto), 0) || 0;
+  const lucroPrata = vendas?.filter(v => v.tipo_metal === 'prata').reduce((s,v) => s+Number(v.lucro_bruto), 0) || 0;
+  const margem = vendas?.length ? (lucroVendas / vendas.reduce((s,v) => s+Number(v.valor_total),0) * 100) : 0;
+
+  const jurosPrev = emps?.reduce((s,e) => s+Number(e.valor_juros), 0) || 0;
+  const jurosRec = pagosEmp?.reduce((s,e) => s+Number(e.valor_juros), 0) || 0;
+
+  const parcelasPagas = parcelas?.filter(p => p.status === 'paga') || [];
+  const lucroRealizadoVendas = parcelasPagas.length > 0 ? lucroVendas * (parcelasPagas.reduce((s,p) => s+Number(p.valor_pago||p.valor_parcela),0) / vendas?.reduce((s,v) => s+Number(v.valor_total),1)) : 0;
+  const lucroRealizado = lucroRealizadoVendas + jurosRec;
+  const lucroTotal = lucroVendas + jurosPrev;
+  const lucroReceber = lucroTotal - lucroRealizado;
+
+  document.getElementById('p-lucro-total').textContent = fBRL(lucroTotal);
+  document.getElementById('p-lucro-realizado').textContent = fBRL(lucroRealizado);
+  document.getElementById('p-lucro-receber').textContent = fBRL(lucroReceber);
+  document.getElementById('p-margem').textContent = fPct(margem);
+  document.getElementById('p-lucro-ouro').textContent = fBRL(lucroOuro);
+  document.getElementById('p-lucro-prata').textContent = fBRL(lucroPrata);
+  document.getElementById('p-juros-prev').textContent = fBRL(jurosPrev);
+  document.getElementById('p-juros-rec').textContent = fBRL(jurosRec);
+
+  renderCharts(vendas, lucroOuro, lucroPrata, jurosPrev);
+  renderTopClientes(vendas);
+  renderAnalise(vendas, emps);
+}
+
+function getPeriodoDates(periodo) {
+  const hoje = new Date();
+  let inicio, fim = hoje.toISOString().split('T')[0];
+  switch (periodo) {
+    case 'hoje': inicio = fim; break;
+    case 'semana': { const d = new Date(hoje); d.setDate(d.getDate() - d.getDay()); inicio = d.toISOString().split('T')[0]; break; }
+    case 'mes': { const d = new Date(hoje.getFullYear(), hoje.getMonth(), 1); inicio = d.toISOString().split('T')[0]; break; }
+    case 'mes_ant': { const i = new Date(hoje.getFullYear(), hoje.getMonth()-1, 1); const f = new Date(hoje.getFullYear(), hoje.getMonth(), 0); inicio = i.toISOString().split('T')[0]; fim = f.toISOString().split('T')[0]; break; }
+    case '30d': { const d = new Date(Date.now() - 30*86400000); inicio = d.toISOString().split('T')[0]; break; }
+    case '90d': { const d = new Date(Date.now() - 90*86400000); inicio = d.toISOString().split('T')[0]; break; }
+    case 'ano': { inicio = hoje.getFullYear() + '-01-01'; break; }
+    default: inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString().split('T')[0];
+  }
+  return { inicio, fim };
+}
+
+function setPeriodo(btn, periodo) {
+  document.querySelectorAll('.perf-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentPeriodo = periodo;
+  loadPerformance();
+}
+
+function renderCharts(vendas, lucroOuro, lucroPrata, juros) {
+  const ctx1 = document.getElementById('chart-lucro')?.getContext('2d');
+  const ctx2 = document.getElementById('chart-metal')?.getContext('2d');
+  if (!ctx1 || !ctx2) return;
+
+  if (chartLucro) chartLucro.destroy();
+  if (chartMetal) chartMetal.destroy();
+
+  const porMes = {};
+  (vendas || []).forEach(v => {
+    const mes = v.data_venda?.substring(0, 7) || '';
+    if (!porMes[mes]) porMes[mes] = 0;
+    porMes[mes] += Number(v.lucro_bruto);
+  });
+  const meses = Object.keys(porMes).sort();
+
+  Chart.defaults.color = '#a0a0a0';
+  chartLucro = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: meses.map(m => { const [y,mo] = m.split('-'); return `${mo}/${y}`; }),
+      datasets: [{ label: 'Lucro', data: meses.map(m => porMes[m]), backgroundColor: 'rgba(201,168,76,0.6)', borderColor: '#c9a84c', borderWidth: 1, borderRadius: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { color: 'rgba(255,255,255,0.05)' } }, y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { callback: v => 'R$ ' + v.toLocaleString('pt-BR') } } }
+    }
+  });
+
+  chartMetal = new Chart(ctx2, {
+    type: 'doughnut',
+    data: {
+      labels: ['Ouro', 'Prata', 'Juros'],
+      datasets: [{ data: [lucroOuro, lucroPrata, juros], backgroundColor: ['#c9a84c', '#a8a8a8', '#2ecc71'], borderWidth: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { padding: 16, font: { size: 12 } } } }
+    }
+  });
+}
+
+function renderTopClientes(vendas) {
+  if (!vendas?.length) { document.getElementById('tbody-top-clientes').innerHTML = '<tr><td colspan="5" class="table-empty">Sem dados.</td></tr>'; return; }
+  const map = {};
+  vendas.forEach(v => {
+    if (!map[v.cliente_id]) map[v.cliente_id] = { ops: 0, volume: 0, lucro: 0 };
+    map[v.cliente_id].ops++;
+    map[v.cliente_id].volume += Number(v.valor_total);
+    map[v.cliente_id].lucro += Number(v.lucro_bruto);
+  });
+  const sorted = Object.entries(map).sort((a,b) => b[1].lucro - a[1].lucro).slice(0,5);
+  document.getElementById('tbody-top-clientes').innerHTML = sorted.map(([id, d]) => `
+    <tr>
+      <td>${id}</td>
+      <td>${d.ops}</td>
+      <td>${fBRL(d.volume)}</td>
+      <td style="color:var(--green);font-weight:700">${fBRL(d.lucro)}</td>
+      <td>${fPct(d.volume > 0 ? d.lucro/d.volume*100 : 0)}</td>
+    </tr>`).join('');
+}
+
+function renderAnalise(vendas, emps) {
+  const tbody = document.getElementById('tbody-analise');
+  const rows = [];
+  (vendas || []).forEach(v => rows.push({
+    data: v.data_venda, cliente: v.cliente_id, op: 'Venda de Metal',
+    metal: v.tipo_metal, total: v.valor_total, custo: v.custo_total,
+    lucro: v.lucro_bruto, margem: v.margem_percentual, status: v.status
+  }));
+  (emps || []).forEach(e => rows.push({
+    data: e.data_inicial, cliente: e.cliente_id, op: 'Empréstimo',
+    metal: '–', total: e.valor_total_receber, custo: e.valor_emprestado,
+    lucro: e.valor_juros, margem: e.percentual_total, status: e.status
+  }));
+  rows.sort((a,b) => b.data?.localeCompare(a.data));
+  if (!rows.length) { tbody.innerHTML = '<tr><td colspan="9" class="table-empty">Sem dados.</td></tr>'; return; }
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td>${fDate(r.data)}</td>
+      <td>${r.cliente}</td>
+      <td><span class="badge badge-blue">${r.op}</span></td>
+      <td>${capitalize(r.metal)}</td>
+      <td>${fBRL(r.total)}</td>
+      <td>${fBRL(r.custo)}</td>
+      <td style="color:var(--green);font-weight:700">${fBRL(r.lucro)}</td>
+      <td>${fPct(r.margem)}</td>
+      <td>${statusBadge(r.status)}</td>
+    </tr>`).join('');
+}
+
+// ============================================================
+// CONFIGURAÇÕES
+// ============================================================
+async function salvarConfiguracoes() {
+  const { error } = await db.from('configuracoes_empresa').upsert({
+    owner_id: currentUser.id,
+    nome_empresa: document.getElementById('cfg-nome').value || 'DQ Metais',
+    telefone: document.getElementById('cfg-telefone').value,
+    documento: document.getElementById('cfg-documento').value,
+    endereco: document.getElementById('cfg-endereco').value,
+    cidade: document.getElementById('cfg-cidade').value,
+    estado: document.getElementById('cfg-estado').value,
+    juros_padrao_mensal: parseFloat(document.getElementById('cfg-juros').value) || 30,
+    rodape_comprovante: document.getElementById('cfg-rodape').value || 'DQ Metais',
+    casas_decimais_peso: parseInt(document.getElementById('cfg-decimais').value) || 3,
+    updated_by: currentUser.id
+  }, { onConflict: 'owner_id' });
+
+  if (error) { showToast('Erro ao salvar configurações', 'error'); return; }
+  showToast('Configurações salvas!', 'success');
+}
+
+// ============================================================
+// EXPORTAÇÃO
+// ============================================================
+async function exportarCSV(tipo) {
+  const ini = document.getElementById('rel-data-ini')?.value || '';
+  const fim = document.getElementById('rel-data-fim')?.value || '';
+  let data = [], headers = [], filename = 'relatorio';
+
+  if (tipo === 'vendas') {
+    let q = db.from('vendas').select('data_venda, clientes(nome), tipo_metal, peso_gramas, valor_grama, valor_total, custo_total, lucro_bruto, margem_percentual').eq('owner_id', currentUser.id).is('deleted_at', null);
+    if (ini) q = q.gte('data_venda', ini);
+    if (fim) q = q.lte('data_venda', fim);
+    const { data: d } = await q;
+    headers = ['Data','Cliente','Metal','Peso(g)','Valor/g','Total','Custo','Lucro','Margem%'];
+    data = (d||[]).map(v => [fDate(v.data_venda), v.clientes?.nome, v.tipo_metal, v.peso_gramas, v.valor_grama, v.valor_total, v.custo_total, v.lucro_bruto, v.margem_percentual?.toFixed(2)+'%']);
+    filename = 'vendas';
+  } else if (tipo === 'compras') {
+    const { data: d } = await db.from('compras_metal').select('*').eq('owner_id', currentUser.id).is('deleted_at', null);
+    headers = ['Data','Fornecedor','Metal','Peso(g)','Valor/g','Total'];
+    data = (d||[]).map(c => [fDate(c.data_compra), c.fornecedor, c.tipo_metal, c.peso_gramas, c.valor_grama, c.valor_total]);
+    filename = 'compras';
+  }
+
+  if (!data.length) { showToast('Nenhum dado para exportar', 'warning'); return; }
+  const csv = [headers, ...data].map(r => r.map(c => `"${c || ''}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `dqmetais-${filename}.csv`; a.click();
+  showToast('CSV gerado!', 'success');
+}
+
+async function exportarPDF(tipo) {
+  showToast('Gerando PDF...', 'info');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(18);
+  doc.setFont('helvetica', 'bold');
+  doc.text('DQ Metais', 20, 20);
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Relatório: ${tipo}`, 20, 30);
+  doc.text(`Gerado em: ${new Date().toLocaleDateString('pt-BR')}`, 20, 38);
+  doc.line(20, 42, 190, 42);
+  doc.setFontSize(10);
+  doc.text('Acesse o sistema para visualização completa.', 20, 50);
+  doc.save(`dqmetais-${tipo}.pdf`);
+  showToast('PDF gerado!', 'success');
+}
+</script>
+
+</body>
+</html>
