@@ -1434,7 +1434,8 @@ tbody td {
         <!-- ==================== RECEBIMENTOS ==================== -->
         <div class="page" id="page-recebimentos">
           <div class="page-header">
-            <div><h1>Recebimentos</h1><p>Parcelas e cobranças de vendas</p></div>
+            <div><h1>Recebimentos</h1><p>Parcelas de vendas e pagamentos a fornecedores</p></div>
+            <button class="btn btn-primary" onclick="openModal('modal-recebimento-manual')">➕ Lançar Manual</button>
           </div>
           <div class="cards-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
             <div class="card card-amber">
@@ -1449,7 +1450,7 @@ tbody td {
             </div>
             <div class="card card-green">
               <div class="card-icon icon-green">✅</div>
-              <div class="card-label">Pagas</div>
+              <div class="card-label">Recebido</div>
               <div class="card-value green" id="r-pagas">–</div>
             </div>
             <div class="card">
@@ -1460,7 +1461,7 @@ tbody td {
           </div>
           <div class="table-wrapper">
             <div class="table-header">
-              <div class="table-title">Parcelas</div>
+              <div class="table-title">💳 Parcelas de Vendas (Clientes)</div>
               <div class="table-controls">
                 <input type="text" class="search-input" placeholder="🔍 Buscar cliente..." id="search-recebimentos" oninput="filterRecebimentos()">
                 <select class="select-filter" id="filter-status-parcela" onchange="loadParcelas()">
@@ -1469,16 +1470,28 @@ tbody td {
                   <option value="vencendo">Vencendo Hoje</option>
                   <option value="vencida">Vencida</option>
                   <option value="paga">Paga</option>
-                  <option value="renegociada">Renegociada</option>
                 </select>
               </div>
             </div>
             <table>
               <thead><tr>
-                <th>Cliente</th><th>Venda</th><th>Parcela</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ações</th>
+                <th>Cliente</th><th>Descrição</th><th>Parc.</th><th>Valor</th><th>Pago</th><th>Saldo</th><th>Vencimento</th><th>Status</th><th>Ações</th>
               </tr></thead>
               <tbody id="tbody-parcelas">
-                <tr><td colspan="7" class="table-empty">Carregando...</td></tr>
+                <tr><td colspan="9" class="table-empty">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrapper" style="margin-top:20px">
+            <div class="table-header">
+              <div class="table-title">🏭 Pagamentos a Fornecedores (Compras)</div>
+            </div>
+            <table>
+              <thead><tr>
+                <th>Fornecedor</th><th>Metal</th><th>Valor Compra</th><th>Valor Parcela</th><th>Pago</th><th>Saldo</th><th>Vencimento</th><th>Status</th><th>Ações</th>
+              </tr></thead>
+              <tbody id="tbody-parcelas-compra">
+                <tr><td colspan="9" class="table-empty">Carregando...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1528,10 +1541,10 @@ tbody td {
             </div>
             <table>
               <thead><tr>
-                <th>Cliente</th><th>Emprestado</th><th>Juros/mês</th><th>Dias</th><th>Total a Receber</th><th>Vencimento</th><th>Status</th><th>Ações</th>
+                <th>Cliente</th><th>Emprestado</th><th>Juros/mês</th><th>Total Contrato</th><th>Pago</th><th>Saldo Atual</th><th>Vencimento</th><th>Status</th><th>Ações</th>
               </tr></thead>
               <tbody id="tbody-emprestimos">
-                <tr><td colspan="8" class="table-empty">Carregando...</td></tr>
+                <tr><td colspan="9" class="table-empty">Carregando...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1887,6 +1900,19 @@ tbody td {
           <label>Valor Total da Compra (R$)</label>
           <input type="number" id="cmp-total" step="0.01" min="0" placeholder="Calculado automaticamente" class="field-highlight" oninput="calcularCompra('total')">
         </div>
+        <div class="form-group">
+          <label>Vencimento do Pagamento *</label>
+          <input type="date" id="cmp-venc">
+        </div>
+        <div class="form-group">
+          <label>Forma de Pagamento</label>
+          <select id="cmp-forma">
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="PIX">PIX</option>
+            <option value="Transferência">Transferência</option>
+            <option value="Cheque">Cheque</option>
+          </select>
+        </div>
         <div class="form-group form-full">
           <label>Observações</label>
           <textarea id="cmp-obs" placeholder="Informações adicionais..."></textarea>
@@ -2078,6 +2104,10 @@ tbody td {
     <div class="modal-body">
       <input type="hidden" id="pagar-id">
       <input type="hidden" id="pagar-tipo">
+      <div style="background:rgba(201,168,76,.08);border:1px solid var(--border-gold);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;font-size:13px">
+        Saldo em aberto: <strong id="pagar-saldo-info" style="color:var(--gold)">–</strong>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:3px">Você pode pagar o valor parcial. O sistema registra o saldo restante.</div>
+      </div>
       <div class="form-group">
         <label>Valor Pago (R$) *</label>
         <input type="number" id="pagar-valor" step="0.01" class="field-highlight">
@@ -2298,7 +2328,7 @@ function navigate(page) {
     case 'comprar': loadCompras(); break;
     case 'estoque': loadEstoque(); loadMovimentacoes(); break;
     case 'vender': loadVendas(); break;
-    case 'recebimentos': loadParcelas(); break;
+    case 'recebimentos': loadParcelas(); loadParcelasCompra(); break;
     case 'emprestimos': loadEmprestimos(); break;
     case 'alertas': loadAlertas(); break;
     case 'performance': loadPerformance(); break;
@@ -2319,7 +2349,7 @@ function closeSidebar() {
 // ============================================================
 function openModal(id) {
   document.getElementById(id).classList.add('open');
-  if (id === 'modal-venda' || id === 'modal-emprestimo') loadClientesSelect();
+  if (id === 'modal-venda' || id === 'modal-emprestimo' || id === 'modal-recebimento-manual') loadClientesSelect();
 }
 function closeModal(id) {
   document.getElementById(id).classList.remove('open');
@@ -2668,13 +2698,15 @@ async function salvarCompra() {
   const peso = parseFloat(document.getElementById('cmp-peso').value);
   const vgrama = parseFloat(document.getElementById('cmp-vgrama').value);
   const total = parseFloat(document.getElementById('cmp-total').value);
+  const venc = document.getElementById('cmp-venc').value;
 
   if (!tipo) { showToast('Selecione o tipo de metal', 'warning'); return; }
   if (!peso || peso <= 0) { showToast('Peso inválido', 'warning'); return; }
   if (!vgrama || vgrama <= 0) { showToast('Valor da grama inválido', 'warning'); return; }
   if (!total || total <= 0) { showToast('Valor total inválido', 'warning'); return; }
+  if (!venc) { showToast('Informe o vencimento do pagamento', 'warning'); return; }
 
-  const { error } = await db.from('compras_metal').insert({
+  const { data: compra, error } = await db.from('compras_metal').insert({
     owner_id: currentUser.id,
     data_compra: document.getElementById('cmp-data').value,
     fornecedor: document.getElementById('cmp-fornecedor').value,
@@ -2684,12 +2716,24 @@ async function salvarCompra() {
     valor_total: total,
     observacoes: document.getElementById('cmp-obs').value,
     created_by: currentUser.id
-  });
+  }).select().single();
 
   if (error) { showToast('Erro ao registrar compra: ' + error.message, 'error'); return; }
 
+  // Criar parcela de pagamento ao fornecedor
+  await db.from('parcelas_compra').insert({
+    owner_id: currentUser.id,
+    compra_id: compra.id,
+    numero_parcela: 1,
+    valor_parcela: total,
+    valor_pago: 0,
+    vencimento: venc,
+    forma_pagamento: document.getElementById('cmp-forma').value,
+    created_by: currentUser.id
+  });
+
   await atualizarEstoqueCompra(tipo, peso, vgrama, total);
-  showToast('Compra registrada e estoque atualizado!', 'success');
+  showToast('Compra registrada! Estoque atualizado.', 'success');
   closeModal('modal-compra');
   loadCompras();
   ['cmp-tipo','cmp-fornecedor','cmp-peso','cmp-vgrama','cmp-total','cmp-obs'].forEach(f => { const el = document.getElementById(f); if (el) el.value = ''; });
@@ -3037,18 +3081,19 @@ function gerarPDFComprovante() {
 // PARCELAS / RECEBIMENTOS
 // ============================================================
 async function loadParcelas() {
+  const busca = document.getElementById('search-recebimentos')?.value.toLowerCase() || '';
   let q = db.from('parcelas_venda')
-    .select('*, clientes(nome, telefone), vendas(descricao_produto, tipo_metal)')
-    .eq('owner_id', currentUser.id).is('deleted_at', null)
-    .order('vencimento');
+    .select('*, clientes(nome, telefone), vendas(descricao_produto, tipo_metal, valor_total)')
+    .eq('owner_id', currentUser.id).is('deleted_at', null).order('vencimento');
   const filtro = document.getElementById('filter-status-parcela')?.value;
   if (filtro) q = q.eq('status', filtro);
   const { data } = await q;
+  const list = (data || []).filter(p => !busca || (p.clientes?.nome || '').toLowerCase().includes(busca));
 
-  const emAberto = data?.filter(p => ['em_aberto','vencendo'].includes(p.status)).reduce((s,p) => s+Number(p.valor_parcela),0) || 0;
-  const vencidas = data?.filter(p => p.status === 'vencida').reduce((s,p) => s+Number(p.valor_parcela),0) || 0;
-  const pagas = data?.filter(p => p.status === 'paga').reduce((s,p) => s+Number(p.valor_pago || p.valor_parcela),0) || 0;
-  const total = data?.filter(p => p.status !== 'paga').reduce((s,p) => s+Number(p.valor_parcela),0) || 0;
+  const emAberto = list.filter(p => ['em_aberto','vencendo'].includes(p.status)).reduce((s,p) => s + Number(p.valor_parcela) - Number(p.valor_pago||0), 0);
+  const vencidas = list.filter(p => p.status === 'vencida').reduce((s,p) => s + Number(p.valor_parcela) - Number(p.valor_pago||0), 0);
+  const pagas = list.filter(p => p.status === 'paga').reduce((s,p) => s + Number(p.valor_pago || p.valor_parcela), 0);
+  const total = list.filter(p => p.status !== 'paga').reduce((s,p) => s + Number(p.valor_parcela) - Number(p.valor_pago||0), 0);
 
   document.getElementById('r-em-aberto').textContent = fBRL(emAberto);
   document.getElementById('r-vencidas').textContent = fBRL(vencidas);
@@ -3056,31 +3101,60 @@ async function loadParcelas() {
   document.getElementById('r-total').textContent = fBRL(total);
 
   const tbody = document.getElementById('tbody-parcelas');
-  if (!data?.length) { tbody.innerHTML = '<tr><td colspan="7" class="table-empty">Nenhuma parcela encontrada.</td></tr>'; return; }
+  if (!list.length) { tbody.innerHTML = '<tr><td colspan="9" class="table-empty">Nenhuma parcela encontrada.</td></tr>'; return; }
 
-  tbody.innerHTML = data.map(p => {
-    const atraso = diasAtraso(p.vencimento);
-    const atrasoBadge = p.status === 'vencida' && atraso > 0 ? `<span style="color:var(--red);font-size:11px"> (${atraso}d atraso)</span>` : '';
+  tbody.innerHTML = list.map(p => {
+    const pago = Number(p.valor_pago || 0);
+    const saldo = Number(p.valor_parcela) - pago;
+    const atraso = p.status !== 'paga' ? diasAtraso(p.vencimento) : 0;
     return `<tr>
       <td><strong>${p.clientes?.nome || '–'}</strong></td>
       <td style="color:var(--text-secondary);font-size:12px">${p.vendas?.descricao_produto || capitalize(p.vendas?.tipo_metal) || '–'}</td>
-      <td>${p.numero_parcela}ª parcela</td>
+      <td>${p.numero_parcela}ª</td>
       <td style="font-weight:700">${fBRL(p.valor_parcela)}</td>
-      <td>${fDate(p.vencimento)}${atrasoBadge}</td>
+      <td style="color:var(--green)">${fBRL(pago)}</td>
+      <td style="color:${saldo > 0 ? 'var(--amber)' : 'var(--green)'};font-weight:700">${fBRL(saldo)}</td>
+      <td>${fDate(p.vencimento)}${atraso > 0 ? `<div style="font-size:10px;color:var(--red)">${atraso}d atraso</div>` : ''}</td>
       <td>${statusBadge(p.status)}</td>
       <td>
-        <div style="display:flex;gap:6px">
-          ${p.status !== 'paga' ? `<button class="btn btn-success btn-sm" onclick="abrirPagamento('${p.id}','parcela','${p.valor_parcela}')">✅ Pagar</button>` : ''}
+        <div style="display:flex;gap:5px">
+          ${p.status !== 'paga' ? `<button class="btn btn-success btn-sm" onclick="abrirPagamento('${p.id}','parcela',${saldo})">✅ Pagar</button>` : ''}
           <button class="btn btn-secondary btn-sm" onclick="gerarMsgCobranca('${p.id}','parcela')" title="Mensagem">📱</button>
         </div>
       </td>
     </tr>`;
   }).join('');
+
+  // Carregar parcelas de compra também
+  loadParcelasCompra();
 }
 
-function filterRecebimentos() {
-  loadParcelas();
+async function loadParcelasCompra() {
+  const { data } = await db.from('parcelas_compra')
+    .select('*, compras_metal(fornecedor, tipo_metal, valor_total, data_compra)')
+    .eq('owner_id', currentUser.id).is('deleted_at', null).order('vencimento');
+  const tbody = document.getElementById('tbody-parcelas-compra');
+  if (!tbody) return;
+  if (!data?.length) { tbody.innerHTML = '<tr><td colspan="9" class="table-empty">Nenhum pagamento a fornecedor cadastrado.</td></tr>'; return; }
+  tbody.innerHTML = data.map(p => {
+    const pago = Number(p.valor_pago || 0);
+    const saldo = Number(p.valor_parcela) - pago;
+    const atraso = p.status !== 'paga' ? diasAtraso(p.vencimento) : 0;
+    return `<tr>
+      <td><strong>${p.compras_metal?.fornecedor || '–'}</strong></td>
+      <td><span class="badge badge-gold">${capitalize(p.compras_metal?.tipo_metal)}</span></td>
+      <td>${fBRL(p.compras_metal?.valor_total)}</td>
+      <td style="font-weight:700">${fBRL(p.valor_parcela)}</td>
+      <td style="color:var(--green)">${fBRL(pago)}</td>
+      <td style="color:${saldo > 0 ? 'var(--amber)' : 'var(--green)'};font-weight:700">${fBRL(saldo)}</td>
+      <td>${fDate(p.vencimento)}${atraso > 0 ? `<div style="font-size:10px;color:var(--red)">${atraso}d atraso</div>` : ''}</td>
+      <td>${statusBadge(p.status)}</td>
+      <td>${p.status !== 'paga' ? `<button class="btn btn-success btn-sm" onclick="abrirPagamento('${p.id}','compra',${saldo})">✅ Pagar</button>` : '–'}</td>
+    </tr>`;
+  }).join('');
 }
+
+function filterRecebimentos() { loadParcelas(); }
 
 // ============================================================
 // EMPRÉSTIMOS
@@ -3126,22 +3200,32 @@ async function loadEmprestimos() {
   document.getElementById('e-juros-rec').textContent = fBRL(pagos?.reduce((s,e) => s+Number(e.valor_juros),0) || 0);
 
   const tbody = document.getElementById('tbody-emprestimos');
-  if (!data?.length) { tbody.innerHTML = '<tr><td colspan="8" class="table-empty">Nenhum empréstimo.</td></tr>'; return; }
+  if (!data?.length) { tbody.innerHTML = '<tr><td colspan="10" class="table-empty">Nenhum empréstimo.</td></tr>'; return; }
 
   tbody.innerHTML = data.map(e => {
     const atraso = diasAtraso(e.data_prevista_pagamento);
-    const atrasoBadge = e.status === 'vencido' && atraso > 0 ? `<span style="color:var(--red);font-size:11px"> (${atraso}d)</span>` : '';
+    // Calcular juros de atraso diário
+    const jurosAtraso = (e.status === 'vencido' && atraso > 0)
+      ? Number(e.saldo_devedor || e.valor_total_receber) * (Number(e.juros_diario) / 100) * atraso
+      : 0;
+    const saldoAtual = Number(e.saldo_devedor || e.valor_total_receber) + jurosAtraso;
+    const pagoParcial = Number(e.valor_pago_parcial || 0);
+
     return `<tr>
       <td><strong>${e.clientes?.nome || '–'}</strong></td>
       <td style="color:var(--amber);font-weight:700">${fBRL(e.valor_emprestado)}</td>
       <td>${fPct(e.juros_mensal)}/mês</td>
-      <td>${e.dias} dias</td>
-      <td style="color:var(--gold);font-weight:700">${fBRL(e.valor_total_receber)}</td>
-      <td>${fDate(e.data_prevista_pagamento)}${atrasoBadge}</td>
+      <td>${fBRL(e.valor_total_receber)}</td>
+      <td style="color:var(--green);font-weight:600">${fBRL(pagoParcial)}</td>
+      <td style="color:${jurosAtraso > 0 ? 'var(--red)' : 'var(--amber)'};font-weight:700">
+        ${fBRL(saldoAtual)}
+        ${jurosAtraso > 0 ? `<div style="font-size:10px;color:var(--red)">+${fBRL(jurosAtraso)} juros atraso</div>` : ''}
+      </td>
+      <td>${fDate(e.data_prevista_pagamento)}${atraso > 0 && e.status !== 'pago' ? `<div style="font-size:10px;color:var(--red)">${atraso}d atraso</div>` : ''}</td>
       <td>${statusBadge(e.status)}</td>
       <td>
-        <div style="display:flex;gap:6px">
-          ${!['pago','renegociado'].includes(e.status) ? `<button class="btn btn-success btn-sm" onclick="abrirPagamento('${e.id}','emprestimo','${e.valor_total_receber}')">✅ Pagar</button>` : ''}
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          ${!['pago','renegociado'].includes(e.status) ? `<button class="btn btn-success btn-sm" onclick="abrirPagamento('${e.id}','emprestimo',${saldoAtual})">✅ Pagar</button>` : ''}
           <button class="btn btn-secondary btn-sm" onclick="gerarComprovanteEmprestimo('${e.id}')" title="Comprovante">📋</button>
           <button class="btn btn-secondary btn-sm" onclick="gerarMsgCobranca('${e.id}','emprestimo')" title="Cobrar">📱</button>
         </div>
@@ -3181,6 +3265,8 @@ async function salvarEmprestimo() {
     percentual_total: pctTotal,
     valor_juros: vJuros,
     valor_total_receber: total,
+    valor_pago_parcial: 0,
+    saldo_devedor: total,
     observacoes: document.getElementById('emp-obs').value,
     created_by: currentUser.id
   });
@@ -3240,13 +3326,17 @@ async function gerarMsgCobranca(id, tipo) {
 }
 
 // ============================================================
-// PAGAMENTOS
+// PAGAMENTOS (suporta parcial e compra)
 // ============================================================
-function abrirPagamento(id, tipo, valor) {
+function abrirPagamento(id, tipo, saldo) {
   document.getElementById('pagar-id').value = id;
   document.getElementById('pagar-tipo').value = tipo;
-  document.getElementById('pagar-valor').value = parseFloat(valor).toFixed(2);
+  const saldoNum = parseFloat(saldo) || 0;
+  document.getElementById('pagar-valor').value = saldoNum.toFixed(2);
   document.getElementById('pagar-data').value = new Date().toISOString().split('T')[0];
+  // Mostrar saldo no modal
+  const saldoEl = document.getElementById('pagar-saldo-info');
+  if (saldoEl) saldoEl.textContent = fBRL(saldoNum);
   openModal('modal-pagar');
 }
 
@@ -3262,36 +3352,54 @@ async function confirmarPagamento() {
   if (!dataPag) { showToast('Data obrigatória', 'warning'); return; }
 
   if (tipo === 'parcela') {
-    const { data: p } = await db.from('parcelas_venda').select('status').eq('id', id).single();
+    const { data: p } = await db.from('parcelas_venda').select('valor_pago, valor_parcela').eq('id', id).single();
     if (p?.status === 'paga') { showToast('Esta parcela já foi paga!', 'warning'); return; }
-
+    const novoPago = Number(p?.valor_pago || 0) + valorPago;
+    const isPago = novoPago >= Number(p?.valor_parcela) - 0.01;
     await db.from('parcelas_venda').update({
-      status: 'paga',
+      valor_pago: novoPago,
+      status: isPago ? 'paga' : 'em_aberto',
       data_pagamento: dataPag,
-      valor_pago: valorPago,
       forma_pagamento: forma,
       observacoes: obs,
       updated_by: currentUser.id
     }).eq('id', id);
-  } else {
-    const { data: e } = await db.from('emprestimos').select('status').eq('id', id).single();
-    if (e?.status === 'pago') { showToast('Este empréstimo já foi pago!', 'warning'); return; }
+    showToast(isPago ? '✅ Parcela quitada!' : `⚡ Pagamento parcial de ${fBRL(valorPago)} registrado. Falta ${fBRL(Number(p?.valor_parcela) - novoPago)}.`, 'success');
 
-    await db.from('emprestimos').update({
-      status: 'pago',
+  } else if (tipo === 'compra') {
+    const { data: p } = await db.from('parcelas_compra').select('valor_pago, valor_parcela').eq('id', id).single();
+    const novoPago = Number(p?.valor_pago || 0) + valorPago;
+    const isPago = novoPago >= Number(p?.valor_parcela) - 0.01;
+    await db.from('parcelas_compra').update({
+      valor_pago: novoPago,
+      status: isPago ? 'paga' : 'em_aberto',
       data_pagamento: dataPag,
-      valor_pago: valorPago,
       forma_pagamento: forma,
       observacoes: obs,
       updated_by: currentUser.id
     }).eq('id', id);
+    showToast(isPago ? '✅ Pagamento ao fornecedor quitado!' : `⚡ Pagamento parcial de ${fBRL(valorPago)} registrado.`, 'success');
+
+  } else if (tipo === 'emprestimo') {
+    const { data: e } = await db.from('emprestimos').select('valor_pago_parcial, saldo_devedor, valor_total_receber').eq('id', id).single();
+    const novoPago = Number(e?.valor_pago_parcial || 0) + valorPago;
+    const novoSaldo = Number(e?.saldo_devedor || e?.valor_total_receber) - valorPago;
+    const isPago = novoSaldo <= 0.01;
+    await db.from('emprestimos').update({
+      valor_pago_parcial: novoPago,
+      saldo_devedor: Math.max(0, novoSaldo),
+      status: isPago ? 'pago' : 'aberto',
+      data_pagamento: isPago ? dataPag : null,
+      valor_pago: isPago ? novoPago : null,
+      forma_pagamento: forma,
+      observacoes: obs,
+      updated_by: currentUser.id
+    }).eq('id', id);
+    showToast(isPago ? '✅ Empréstimo quitado!' : `⚡ Pagamento parcial de ${fBRL(valorPago)} registrado. Saldo: ${fBRL(Math.max(0, novoSaldo))}.`, 'success');
   }
 
-  showToast('Pagamento registrado!', 'success');
   closeModal('modal-pagar');
-  if (tipo === 'parcela') loadParcelas();
-  else loadEmprestimos();
-  updateBadgeAlertas();
+  loadParcelas(); loadEmprestimos(); updateBadgeAlertas();
 }
 
 // ============================================================
@@ -3604,7 +3712,90 @@ async function exportarPDF(tipo) {
   doc.save(`dqmetais-${tipo}.pdf`);
   showToast('PDF gerado!', 'success');
 }
+
+// ============================================================
+// RECEBIMENTO MANUAL
+// ============================================================
+async function salvarRecebimentoManual() {
+  const cliente_id = document.getElementById('recman-cliente').value;
+  const desc = document.getElementById('recman-desc').value.trim();
+  const valor = parseFloat(document.getElementById('recman-valor').value);
+  const data = document.getElementById('recman-data').value;
+  const forma = document.getElementById('recman-forma').value;
+  const obs = document.getElementById('recman-obs').value;
+
+  if (!cliente_id) { showToast('Selecione um cliente', 'warning'); return; }
+  if (!desc) { showToast('Informe a descrição', 'warning'); return; }
+  if (!valor || valor <= 0) { showToast('Valor inválido', 'warning'); return; }
+  if (!data) { showToast('Data obrigatória', 'warning'); return; }
+
+  await db.from('pagamentos').insert({
+    owner_id: currentUser.id,
+    tipo: 'parcela_venda',
+    referencia_id: '00000000-0000-0000-0000-000000000000',
+    cliente_id,
+    valor_pago: valor,
+    data_pagamento: data,
+    forma_pagamento: forma,
+    observacoes: desc + (obs ? ' — ' + obs : ''),
+    created_by: currentUser.id
+  });
+
+  showToast('Recebimento lançado!', 'success');
+  closeModal('modal-recebimento-manual');
+}
+
+// Set defaults ao abrir modal recebimento manual
+function abrirRecebimentoManual() {
+  const el = document.getElementById('recman-data');
+  if (el) el.value = new Date().toISOString().split('T')[0];
+  openModal('modal-recebimento-manual');
+}
 </script>
+
+<!-- Modal Recebimento Manual -->
+<div class="modal-overlay" id="modal-recebimento-manual">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h2>Lançar Recebimento Manual</h2>
+      <button class="modal-close" onclick="closeModal('modal-recebimento-manual')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Cliente *</label>
+        <select id="recman-cliente"><option value="">Selecione...</option></select>
+      </div>
+      <div class="form-group">
+        <label>Descrição *</label>
+        <input type="text" id="recman-desc" placeholder="Ex: Entrada, pagamento avulso...">
+      </div>
+      <div class="form-group">
+        <label>Valor (R$) *</label>
+        <input type="number" id="recman-valor" step="0.01" min="0.01" class="field-highlight">
+      </div>
+      <div class="form-group">
+        <label>Data *</label>
+        <input type="date" id="recman-data">
+      </div>
+      <div class="form-group">
+        <label>Forma de Pagamento</label>
+        <select id="recman-forma">
+          <option value="Dinheiro">Dinheiro</option>
+          <option value="PIX">PIX</option>
+          <option value="Transferência">Transferência</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Observações</label>
+        <textarea id="recman-obs"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-recebimento-manual')">Cancelar</button>
+      <button class="btn btn-success" onclick="salvarRecebimentoManual()">✅ Registrar</button>
+    </div>
+  </div>
+</div>
 
 </body>
 </html>
